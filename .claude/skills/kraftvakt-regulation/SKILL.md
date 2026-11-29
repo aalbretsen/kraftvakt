@@ -55,7 +55,7 @@ The ranges and defaults below are part of the specification; the code holds them
 | Safe state | Everything off and nothing turned on, because there is no valid power measurement. |
 | Active configuration | The configuration the regulation and the entities use, made active by the last start. |
 | Saved configuration | The configuration stored by Save, which becomes the active configuration at the next start. |
-| Restart | A start while the regulation runs, with the saved configuration, which keeps the appliances and chargers as the regulation had set them. |
+| Restart | A start while the regulation runs, with the saved configuration, which keeps the appliances as the regulation had set them. |
 | Penalty threshold | 0–10 000 W above the power limit, default 100 W. |
 | Overconsumption | Net energy above the power limit since the overconsumption state started (above adds, below subtracts). |
 | Penalty period | Safety valve: everything held off until the overconsumption is paid back. Should never be needed. |

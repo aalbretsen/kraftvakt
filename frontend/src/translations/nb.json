@@ -190,9 +190,9 @@
     "leave": "Forkast endringene"
   },
   "restart": {
-    "title": "Konfigurasjonen er endret",
-    "text_running": "Start reguleringen på nytt for å bruke den lagrede konfigurasjonen. Apparatene og elbilladerne beholdes som de er.",
-    "text_stopped": "Den lagrede konfigurasjonen brukes når reguleringen starter."
+    "title": "Lagrede endringer er ikke tatt i bruk ennå",
+    "text_running": "Start reguleringen på nytt for å ta dem i bruk. Apparatene blir stående på eller av som de er, i motsetning til ved stopp. Apparater og elbilladere som er fjernet, slås av, og en elbillader som lader, går ned til minste ladestrøm.",
+    "text_stopped": "Start reguleringen for å ta dem i bruk."
   },
   "warning": {
     "appliances_title": "Ikke slå regulerte apparater av eller på selv",

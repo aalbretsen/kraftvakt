@@ -59,7 +59,8 @@ The helper texts in the panel tell what each setting does.
 
 - Do not turn regulated appliances on or off outside Kraftvakt: it disturbs the regulation, and Kraftvakt sets them back.
   Turn on **‹appliance› excluded from regulation** to control one yourself.
-- You can change the configuration while the regulation runs. Kraftvakt uses it when you press **Restart regulation** in the panel, and keeps the appliances as they are.
+- You can change the configuration while the regulation runs.
+  Kraftvakt uses it when you press **Restart regulation** in the panel, which does not turn the appliances off as a stop does.
 - Kraftvakt never hands an appliance back. When it is excluded, or the regulation is stopped, it stays as Kraftvakt last set it, often off.
   Turn the water heater on again yourself, or it stays cold. One removed from the configuration is turned off at the restart.
 - Prefer devices with local control for appliances that use a lot of power. A device controlled through a cloud service may react late, or not at all while the service is down.
@@ -145,8 +146,8 @@ The **Regulation** switch, and the button on the status page, stop and start the
 so a start after a stop finds everything off. The switch has no stored state, so the regulation runs again after a restart of Home Assistant.
 
 A configuration saved in the panel is used from the next start. While the regulation runs, every page of the panel tells that it waits, with a **Restart regulation** button.
-A restart keeps the appliances and EV chargers as the regulation had set them. Removed appliances and EV chargers are turned off first,
-and an appliance that moved in the priority list stays on only when the one above it is on, as when a variant moves it.
+A restart keeps the appliances on or off as the regulation had set them, and an EV charger that charges goes down to its minimum current.
+Removed appliances and EV chargers are turned off first, and an appliance that moved in the priority list stays on only when the one above it is on, as when a variant moves it.
 
 ### Cloud-controlled devices
 
