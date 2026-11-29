@@ -25,8 +25,8 @@ class Settings:
     """The configuration and the user's switches, saved together.
 
     The active configuration is the one the regulation and the entities use. A
-    saved configuration is stored at once, and becomes active when the
-    regulation starts.
+    saved configuration is stored at once, and the runtime makes it active
+    while the regulation is stopped or when it starts.
     """
 
     def __init__(self, hass: HomeAssistant, storage: KraftvaktStorage, stored: StoredData) -> None:
@@ -114,7 +114,7 @@ class Settings:
         self._hass.async_create_task(self.async_save(), "kraftvakt save switches")
 
     async def async_save_config(self, config: KraftvaktConfig) -> None:
-        """Save a configuration, which becomes active when the regulation starts."""
+        """Save a configuration; the runtime makes it active."""
         self._saved_config = config
         await self.async_save()
 

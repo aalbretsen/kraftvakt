@@ -318,13 +318,7 @@ class KraftvaktRuntime:
         previous = PreviousRegulation(self.config, self._engine.appliances_on, self._engine.current_variants) if self._engine.running else None
         if previous is not None:
             self._execute(self._engine.release(*released_items(previous.config, self._settings.saved_config)))
-        general = self.config.general
-        self._settings.async_use_saved_config()
-        config = self.config
-        self._engine = RegulationEngine(config)
-        self._actions = self._action_runner(config)
-        if config.general != general:
-            self._measurement.async_settings_changed()
+        self._use_saved_config()
         self._start_regulation(dt_util.utcnow(), previous)
 
     @callback
@@ -334,12 +328,14 @@ class KraftvaktRuntime:
             return
         self._decisions.restart()
         self._execute(self._engine.stop(excluded_appliances(self._settings)))
-        self._engine = RegulationEngine(self.config)
+        self._use_saved_config()
         self._notify_status()
 
     async def async_save_config(self, config: KraftvaktConfig) -> None:
-        """Save a configuration, used from the next start of the regulation, also while it runs."""
+        """Save a configuration, used at once while the regulation is stopped, and from the next start while it runs."""
         await self._settings.async_save_config(config)
+        if not self._engine.running:
+            self._use_saved_config()
         self._config_version += 1
         self._missing = missing_items(config)
         self._notify_status()
@@ -435,6 +431,16 @@ class KraftvaktRuntime:
         )
         self._decision_log.add(decision.now, commands, record)
         _LOGGER.debug("Decision: %s", record)
+
+    def _use_saved_config(self) -> None:
+        """Make the saved configuration active, with a new engine and action runner; the averages go on."""
+        general = self.config.general
+        self._settings.async_use_saved_config()
+        config = self.config
+        self._engine = RegulationEngine(config)
+        self._actions = self._action_runner(config)
+        if config.general != general:
+            self._measurement.async_settings_changed()
 
     def _action_runner(self, config: KraftvaktConfig) -> ActionRunner:
         return ActionRunner(self._hass, config, self._action_lock, self._action_failed)

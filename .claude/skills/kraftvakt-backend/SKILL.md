@@ -18,10 +18,11 @@ What the regulation must do is in the `kraftvakt-regulation` skill. This file is
 - The panel talks to the backend with own WebSocket commands, all `require_admin`.
 - The panel edits a local draft and saves the whole configuration at once.
 - The settings hold two configurations: the active one, which the regulation, the measurement, the entities and the status use, and the saved one, which Save stores at once.
-  Every start the user makes, also a restart while the regulation runs, makes the saved configuration active in the runtime, without reloading the config entry:
+  A save while the regulation is stopped, a stop, and every start the user makes, also a restart while it runs, make the saved configuration active in the runtime,
+  without reloading the config entry:
   the engine and the action runner are made anew, the measurement follows new general settings, and what the runtime keeps in memory goes on.
   Why: a reload would lose the measurements, the learned update interval, the decisions kept for the diagnostics and the chargers charged in window.
-- The entities of appliances and chargers are added and removed when a start makes a saved configuration active, without reloading the config entry.
+- The entities of appliances and chargers are added and removed when a saved configuration becomes active, without reloading the config entry.
   Registry entries of removed items are removed.
 - A charger is a device in HA, stored as its `device_id`, without an entity of its own. Every entity it names (the on/off entity, the set-current entity,
   the entities of car connected, car charging, the charging power and the fault flag) must belong to that device.
@@ -271,14 +272,15 @@ All commands require an administrator. Commands that need the runtime fail with 
 | `kraftvakt/status/subscribe` | – | Empty result, then status events: at once, at every window, decision, start, stop and save, and when missed windows are skipped. Survives a reload. Events may arrive before the result of another command on the same connection. |
 | `kraftvakt/diagnostics/subscribe` | – | Empty result, then events for the diagnostics page at the same times as the status. The measurements and the decisions come in parts: a part replaces what the panel holds, or holds the items from the first one that may have changed, and tells from when items are kept. The last two measurements are sent again, since a new measurement at the same time replaces the last one and may merge it into the one before. |
 
-A saved configuration is used from the next start, also a restart, without a reload.
+A saved configuration is used at once while the regulation is stopped, and from the next start while it runs, without a reload.
 
 ## Status snapshot
 
 Built in `status.py` and typed in the panel's `api.ts`; keep the two in step. Rules that are not obvious from the code:
 
 - Power in W and energy in Wh. Times are ISO 8601 in HA's time zone.
-- `missing` is what is missing in the saved configuration, and `restart_required` tells that it differs from the active one, so the next start uses another configuration.
+- `missing` is what is missing in the saved configuration,
+  and `restart_required` tells that it differs from the active one while the regulation runs, so a restart uses another configuration.
 - Averages are `null` until the first window.
 - The next decision time is `null` while stopped. It and the decision that ends a waiting time are expected times, with the windows lasting the regulation window.
 - `regulation_window_s` is the regulation window in seconds.

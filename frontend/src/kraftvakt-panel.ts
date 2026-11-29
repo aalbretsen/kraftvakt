@@ -170,10 +170,10 @@ export class KraftvaktPanel extends LitElement {
   }
 
   private renderRestartBanner() {
-    if (!this.status?.restart_required) {
+    if (!this.status?.running || !this.status.restart_required) {
       return "";
     }
-    return html` <kraftvakt-restart-banner .hass=${this.hass} .localize=${this.localize} .narrow=${this.narrow} .running=${this.status.running}></kraftvakt-restart-banner> `;
+    return html` <kraftvakt-restart-banner .hass=${this.hass} .localize=${this.localize} .narrow=${this.narrow}></kraftvakt-restart-banner> `;
   }
 
   private renderPage(page: Page) {

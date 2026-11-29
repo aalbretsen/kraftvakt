@@ -14,20 +14,18 @@ export class KraftvaktRestartBanner extends LitElement {
 
   @property({ type: Boolean }) narrow = false;
 
-  @property({ type: Boolean }) running = false;
-
   @state() private error?: string;
 
   protected render() {
     return html`
       <ha-alert alert-type="warning" .narrow=${this.narrow}>
         <ha-svg-icon slot="icon" .path=${mdiRestartAlert}></ha-svg-icon>
-        ${this.localize(this.running ? "restart.text_running" : "restart.text_stopped")} ${this.error ? html`<div class="error">${this.error}</div>` : nothing}
+        ${this.localize("restart.text")} ${this.error ? html`<div class="error">${this.error}</div>` : nothing}
         <kraftvakt-running-button
           slot="action"
           .hass=${this.hass}
           .localize=${this.localize}
-          .running=${this.running}
+          running
           restart
           @running-error=${(event: CustomEvent<string | undefined>) => (this.error = event.detail)}
         ></kraftvakt-running-button>

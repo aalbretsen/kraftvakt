@@ -53,8 +53,8 @@ The ranges and defaults below are part of the specification; the code holds them
 | Current variant | The variant of the topmost true expression, or the appliance itself when none is true. Only this entry takes part. |
 | Step | An entry the regulation switches: the current variant of an appliance that is not essential, or an ampere step. |
 | Safe state | Everything off and nothing turned on, because there is no valid power measurement. |
-| Active configuration | The configuration the regulation and the entities use, made active by the last start. |
-| Saved configuration | The configuration stored by Save, which becomes the active configuration at the next start. |
+| Active configuration | The configuration the regulation and the entities use. |
+| Saved configuration | The configuration stored by Save. It becomes the active configuration at once while the regulation is stopped, and at a restart or a stop while it runs. |
 | Restart | A start while the regulation runs, with the saved configuration, which keeps the appliances as the regulation had set them. |
 | Penalty threshold | 0–10 000 W above the power limit, default 100 W. |
 | Overconsumption | Net energy above the power limit since the overconsumption state started (above adds, below subtracts). |
@@ -105,7 +105,7 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
   Why: a slow action, as with a cloud service that is down, must not be followed by a burst of outdated commands that switch a device on and off.
 - Only the active configuration is regulated. Kraftvakt never hands an appliance or charger back: excluded, with the regulation stopped or the integration removed,
   it stays as last commanded, and the user sets it as wanted. One removed at a restart gets the commands a stop gives it.
-- A saved configuration becomes active at the next start, also while the regulation runs, and the regulation runs on the active configuration until then.
+- A saved configuration becomes active at once while the regulation is stopped. While it runs, the regulation runs on the active configuration until a restart or a stop.
   The user's switches (one per appliance, two per charger), charge until disconnected (see EV charging) and the power limit (see Power limit entity)
   change the active and the saved configuration at once.
 - The state of the regulation (on/off, waiting times, repeated turn-on counters, settling steps, damped ampere steps, overconsumption, penalty, current charging priority,
@@ -168,10 +168,10 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
   Waiting times, the start delay and the command repeat count it as time that has passed.
   A warning is logged. Why: closing the missed windows one by one would replay their decisions at once, by the old clock.
 - Silence close to the timeout: a longest silence of at least half the power sensor timeout is reported as a repair issue, with a warning in the log,
-  and the regulation goes on. It is removed when the longest silence is shorter again, when a start makes another power sensor or power sensor timeout active,
+  and the regulation goes on. It is removed when the longest silence is shorter again, when another power sensor or power sensor timeout becomes active,
   and when the integration stops. Why: a reader that reports only when the power changes can be silent for minutes while the power is steady,
   and silent longer than the timeout, it puts the regulation in the safe state.
-- A start with a new configuration does not restart the averages. A new power sensor is followed from that start, with its update interval learned anew,
+- A new active configuration does not restart the averages. A new power sensor is followed from when it becomes active, with its update interval learned anew,
   and a new regulation window applies from the next window.
 
 ## Decisions

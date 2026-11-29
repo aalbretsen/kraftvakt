@@ -19,7 +19,7 @@
     "start": "Start regulation",
     "stop": "Stop regulation",
     "restart": "Restart regulation",
-    "stopped_info": "The regulation is stopped, and all regulated appliances and EV chargers are turned off. The configuration can be changed. When the regulation starts, the appliances are turned on again one by one.",
+    "stopped_info": "The regulation is stopped, and all regulated appliances and EV chargers are turned off. When the regulation starts, the appliances are turned on again one by one.",
     "incomplete_title": "The configuration is not complete",
     "start_refused": "The regulation cannot start before the configuration is complete.",
     "safe_state_title": "Safe state",
@@ -190,8 +190,7 @@
     "leave": "Discard changes"
   },
   "restart": {
-    "text_running": "Restart the regulation for the changes to take effect.",
-    "text_stopped": "The changes take effect when the regulation starts."
+    "text": "Restart the regulation for the changes to take effect."
   },
   "warning": {
     "appliances_title": "Do not turn regulated appliances on or off outside Kraftvakt",

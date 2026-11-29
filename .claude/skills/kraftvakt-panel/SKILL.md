@@ -89,9 +89,8 @@ The section header, the description and the footer note are in `section-styles.t
 - The configuration pages show the saved configuration, also while the regulation runs, and the status page and the diagnostics page the active one.
 - The configuration is fetched again at the first status, when the regulation starts or stops, when what is missing changes, and when the config version in the status changes,
   since entities can change the stored configuration at any time. A draft with unsaved changes is kept.
-- While the saved configuration differs from the active one, every page shows a banner above its content, with a button on one line:
-  Restart while the regulation runs, and Start while it is stopped. The banner tells only that the changes take effect at the restart or the start,
-  not what a restart does, which the README tells.
+- While the regulation runs and the saved configuration differs from the active one, every page shows a banner above its content, with the restart button on one line.
+  The banner tells only that a restart makes the changes take effect, not what a restart does, which the README tells.
 - The configuration pages extend `ConfigPage`, which holds what they share: the card, its footer, the page footer, the item list with its add button,
   and the entities other items use.
   The status page and the restart banner share the start and stop button, which is also the restart button.

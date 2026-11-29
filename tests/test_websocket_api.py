@@ -339,6 +339,23 @@ async def test_configuration_saved_while_running_is_used_from_a_restart(
     assert [item.id for item in runtime.config.appliances] == ["a", "b", "c"]
 
 
+async def test_a_stop_uses_the_configuration_saved_while_running(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    client = await hass_ws_client(hass)
+    changed = config_data()
+    changed["appliances"].append(appliance("c"))
+    await send(client, "kraftvakt/config/save", config=changed)
+    assert entry.runtime_data.restart_required
+
+    await set_running(client, False)
+
+    assert not entry.runtime_data.restart_required
+    assert [item.id for item in entry.runtime_data.config.appliances] == ["a", "b", "c"]
+
+
 async def test_restart_is_refused_while_the_saved_configuration_is_incomplete(
     hass: HomeAssistant,
     entry: MockConfigEntry,
@@ -1020,7 +1037,7 @@ async def test_status_follows_a_saved_configuration_and_a_reload(
     entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """What is missing in the saved configuration shows at once, the configuration itself from the next start, and the status survives a reload."""
+    """A configuration saved while the regulation is stopped is used at once, with what is missing, and the status survives a reload."""
     subscriber = await hass_ws_client(hass)
     commander = await hass_ws_client(hass)
     await subscribe_status(subscriber)
@@ -1032,8 +1049,8 @@ async def test_status_follows_a_saved_configuration_and_a_reload(
     await send(commander, "kraftvakt/config/save", config=changed)
     status = await next_status(subscriber)
 
-    assert status["power_limit_w"] == 10000
-    assert status["restart_required"]
+    assert status["power_limit_w"] == 8000
+    assert not status["restart_required"]
     assert [issue["code"] for issue in status["missing"]] == ["missing_power_sensor"]
 
     changed["general"]["power_sensor"] = POWER_SENSOR

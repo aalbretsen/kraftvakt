@@ -19,7 +19,7 @@
     "start": "Start regulering",
     "stop": "Stopp regulering",
     "restart": "Start regulering på nytt",
-    "stopped_info": "Reguleringen er stoppet, og alle regulerte apparater og elbilladere er slått av. Nå kan du endre konfigurasjonen. Når reguleringen starter igjen, slås apparatene på ett og ett.",
+    "stopped_info": "Reguleringen er stoppet, og alle regulerte apparater og elbilladere er slått av. Når reguleringen starter igjen, slås apparatene på ett og ett.",
     "incomplete_title": "Konfigurasjonen er ikke ferdig",
     "start_refused": "Reguleringen kan ikke starte før konfigurasjonen er ferdig.",
     "safe_state_title": "Sikker tilstand",
@@ -190,8 +190,7 @@
     "leave": "Forkast endringene"
   },
   "restart": {
-    "text_running": "Start reguleringen på nytt for at endringene skal tre i kraft.",
-    "text_stopped": "Endringene trer i kraft når reguleringen starter."
+    "text": "Start reguleringen på nytt for at endringene skal tre i kraft."
   },
   "warning": {
     "appliances_title": "Ikke slå regulerte apparater av eller på selv",
