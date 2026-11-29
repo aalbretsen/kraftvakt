@@ -64,7 +64,7 @@ export class KraftvaktGeneralPage extends SettingsFormPage {
       return;
     }
     this.reports = { sensor, reports };
-    if (reports && this.suggestTimeoutFor === sensor && !this.locked) {
+    if (reports && this.suggestTimeoutFor === sensor) {
       super.changeConfig({ ...this.config, general: { ...general, power_sensor_timeout_s: reports.suggested_timeout_s } });
     }
     this.suggestTimeoutFor = undefined;

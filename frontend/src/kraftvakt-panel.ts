@@ -6,7 +6,6 @@ import { literal, html as staticHtml } from "lit/static-html.js";
 
 import {
   ERROR_NOT_LOADED,
-  ERROR_REGULATION_RUNNING,
   errorMessage,
   fetchCapabilities,
   fetchConfig,
@@ -20,7 +19,7 @@ import {
   type StatusSnapshot,
 } from "./api";
 import "./components/confirm-dialog";
-import "./components/locked-banner";
+import "./components/restart-banner";
 import "./components/save-bar";
 import { DRAFT_CHANGED, sameConfig, withCompletePriority } from "./draft";
 import { localizer, type Localize } from "./localize";
@@ -145,7 +144,7 @@ export class KraftvaktPanel extends LitElement {
         </ha-tab-group>
       </div>
       <div class="content ${(REGULATION_PAGES as readonly Page[]).includes(page) ? "" : "config"}" @draft-changed=${this.draftChanged}>
-        ${this.renderLoadError()} ${this.renderPage(page)}
+        ${this.renderLoadError()} ${this.renderRestartBanner()} ${this.renderPage(page)}
       </div>
       <kraftvakt-confirm-dialog
         .open=${this.leavingTo !== undefined}
@@ -168,6 +167,13 @@ export class KraftvaktPanel extends LitElement {
         ? this.localize("panel.not_loaded")
         : this.localize("panel.error", { message: errorMessage(this.loadError) });
     return html`<ha-alert alert-type="error">${message}</ha-alert>`;
+  }
+
+  private renderRestartBanner() {
+    if (!this.status?.restart_required) {
+      return "";
+    }
+    return html` <kraftvakt-restart-banner .hass=${this.hass} .localize=${this.localize} .narrow=${this.narrow} .running=${this.status.running}></kraftvakt-restart-banner> `;
   }
 
   private renderPage(page: Page) {
@@ -199,13 +205,10 @@ export class KraftvaktPanel extends LitElement {
     if (!this.hass || !this.status || !this.config || !this.draft || !this.capabilities) {
       return "";
     }
-    const locked = this.status.running;
-    const errors = locked ? [] : draftErrors(this.draft, this.capabilities, this.hass);
-    const showSaveBar = !locked && (this.dirty || this.saveErrors.length > 0);
-    const issues = locked ? [] : this.pageIssues(errors);
+    const errors = draftErrors(this.draft, this.capabilities, this.hass);
+    const showSaveBar = this.dirty || this.saveErrors.length > 0;
     return html`
-      ${locked ? html`<kraftvakt-locked-banner .hass=${this.hass} .localize=${this.localize} .narrow=${this.narrow}></kraftvakt-locked-banner>` : ""}
-      ${this.renderConfigPageContent(page, locked ? this.config.config : this.draft, issues, locked)}
+      ${this.renderConfigPageContent(page, this.draft, this.pageIssues(errors))}
       ${
         showSaveBar
           ? html`
@@ -223,7 +226,7 @@ export class KraftvaktPanel extends LitElement {
     `;
   }
 
-  private renderConfigPageContent(page: ConfigPage, config: KraftvaktConfig, issues: Issue[], locked: boolean) {
+  private renderConfigPageContent(page: ConfigPage, config: KraftvaktConfig, issues: Issue[]) {
     const tag = CONFIG_PAGE_ELEMENTS[page];
     return staticHtml`
       <${tag}
@@ -235,7 +238,6 @@ export class KraftvaktPanel extends LitElement {
         .capabilities=${this.capabilities}
         .issues=${issues}
         .saveErrors=${this.saveErrors}
-        .locked=${locked}
       ></${tag}>
     `;
   }
@@ -253,7 +255,7 @@ export class KraftvaktPanel extends LitElement {
   }
 
   private draftChanged(event: CustomEvent<KraftvaktConfig>): void {
-    if (event.type === DRAFT_CHANGED && !this.status?.running) {
+    if (event.type === DRAFT_CHANGED) {
       this.draft = withCompletePriority(event.detail);
     }
   }
@@ -274,10 +276,7 @@ export class KraftvaktPanel extends LitElement {
         this.saveMessage = this.localize("config.not_saved");
       }
     } catch (error) {
-      this.saveMessage =
-        isCommandError(error) && error.code === ERROR_REGULATION_RUNNING
-          ? this.localize("config.save_refused_running")
-          : this.localize("panel.error", { message: errorMessage(error) });
+      this.saveMessage = this.localize("panel.error", { message: errorMessage(error) });
     } finally {
       this.saving = false;
     }
@@ -370,16 +369,13 @@ export class KraftvaktPanel extends LitElement {
     }
   }
 
-  /**
-   * The draft follows the configuration unless it has unsaved changes while the
-   * regulation is stopped.
-   */
+  /** The draft follows the saved configuration unless it has unsaved changes. */
   private async loadConfig(options: { resetDraft?: boolean } = {}): Promise<void> {
     if (!this.hass) {
       return;
     }
     try {
-      const keepDraft = this.dirty && !options.resetDraft && !this.status?.running;
+      const keepDraft = this.dirty && !options.resetDraft;
       this.config = await fetchConfig(this.hass);
       if (!keepDraft) {
         this.resetDraft();

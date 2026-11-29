@@ -32,7 +32,7 @@ from .devices import device_issues
 from .diagnostics_feed import DiagnosticsFeed
 from .entity import item_name
 from .power_measurement import async_analyse_power_sensor, report_analysis_dict
-from .runtime import ConfigIncompleteError, KraftvaktRuntime, RegulationRunningError
+from .runtime import ConfigIncompleteError, KraftvaktRuntime
 from .status import status_snapshot
 
 SIGNAL_STATUS: Final = f"{DOMAIN}_status"
@@ -46,6 +46,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, websocket_power_sensor_analysis)
     websocket_api.async_register_command(hass, websocket_save_config)
     websocket_api.async_register_command(hass, websocket_set_running)
+    websocket_api.async_register_command(hass, websocket_restart)
     websocket_api.async_register_command(hass, websocket_subscribe_status)
     websocket_api.async_register_command(hass, websocket_subscribe_diagnostics)
 
@@ -112,14 +113,15 @@ def websocket_get_config(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Send the configuration, the names of its entities and what is missing."""
+    """Send the saved configuration, the names of its entities and what is missing."""
     if (runtime := _loaded_runtime(hass, connection, msg)) is None:
         return
+    config = runtime.settings.saved_config
     connection.send_result(
         msg["id"],
         {
-            "config": runtime.config.to_dict(),
-            "entity_names": entity_names(hass, runtime.config),
+            "config": config.to_dict(),
+            "entity_names": entity_names(hass, config),
             "missing": [issue.to_dict() for issue in runtime.missing],
         },
     )
@@ -138,14 +140,11 @@ async def websocket_save_config(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Validate and save the whole configuration.
+    """Validate and save the whole configuration, used from the next start of the regulation.
 
     An incomplete configuration is saved, and the result lists what is missing.
     """
     if (runtime := _loaded_runtime(hass, connection, msg)) is None:
-        return
-    if runtime.running:
-        _send_regulation_running(connection, msg)
         return
     try:
         config = validated_config(hass, msg["config"])
@@ -190,6 +189,25 @@ def websocket_set_running(
         except ConfigIncompleteError as err:
             connection.send_error(msg["id"], "config_incomplete", str(err))
             return
+    connection.send_result(msg["id"], {"running": runtime.running})
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/regulation/restart"})
+@websocket_api.require_admin
+@callback
+def websocket_restart(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Start the regulation with the saved configuration, keeping the appliances and chargers as they are."""
+    if (runtime := _loaded_runtime(hass, connection, msg)) is None:
+        return
+    try:
+        runtime.async_restart_regulation()
+    except ConfigIncompleteError as err:
+        connection.send_error(msg["id"], "config_incomplete", str(err))
+        return
     connection.send_result(msg["id"], {"running": runtime.running})
 
 
@@ -291,10 +309,6 @@ def entity_names(hass: HomeAssistant, config: KraftvaktConfig) -> dict[str, str]
         *config.chargers,
     ]
     return {entity_id: item_name(hass, item) for item in items if (entity_id := item.controlled_entity) is not None}
-
-
-def _send_regulation_running(connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    connection.send_error(msg["id"], "regulation_running", str(RegulationRunningError()))
 
 
 def _loaded_runtime(

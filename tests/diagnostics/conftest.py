@@ -63,6 +63,7 @@ async def diagnostics_file(hass: HomeAssistant, hass_client: ClientSessionGenera
         "charger_groups": [{"id": "g1", "name": "<b>Garage</b> & more", "one_at_a_time": True, "chargers": [driveway_charger(device_id)]}],
     }
     assert (await command("kraftvakt/config/save", config=config))["saved"]
+    assert (await command("kraftvakt/regulation/restart"))["running"]
     content = await _get_diagnostics_for_config_entry(hass, hass_client, hass.config_entries.async_entries(DOMAIN)[0])
     path = tmp_path / "kraftvakt-diagnostics.json"
     path.write_text(json.dumps(content, indent=2), encoding="utf-8")

@@ -59,8 +59,9 @@ The helper texts in the panel tell what each setting does.
 
 - Do not turn regulated appliances on or off outside Kraftvakt: it disturbs the regulation, and Kraftvakt sets them back.
   Turn on **‹appliance› excluded from regulation** to control one yourself.
-- Kraftvakt never hands an appliance back. When it is removed, excluded, or the regulation is stopped, it stays as Kraftvakt last set it, often off.
-  Turn the water heater on again yourself, or it stays cold.
+- You can change the configuration while the regulation runs. Kraftvakt uses it when you press **Restart regulation** in the panel, and keeps the appliances as they are.
+- Kraftvakt never hands an appliance back. When it is excluded, or the regulation is stopped, it stays as Kraftvakt last set it, often off.
+  Turn the water heater on again yourself, or it stays cold. One removed from the configuration is turned off at the restart.
 - Prefer devices with local control for appliances that use a lot of power. A device controlled through a cloud service may react late, or not at all while the service is down.
 - A HAN reader on a radio network, such as Zigbee, often reports only when the power changes. Kraftvakt handles it,
   but the regulation is steadier when the maximum report interval of the reader is set to 10 seconds or less.
@@ -124,7 +125,7 @@ The helper texts in the panel tell what each setting does.
 - **Failed action:** an action that fails, or does not finish within the action timeout, is logged, and the regulation goes on as if it worked.
   The command repeat sends it again later.
 
-Kraftvakt does not know what an appliance uses, and does not read whether it is on. It assumes each appliance is as Kraftvakt last set it.
+Kraftvakt does not know what an appliance uses, and reads whether it is on only when the regulation starts. It assumes each appliance is as Kraftvakt last set it.
 EV chargers are the exception: Kraftvakt reads whether a car is connected and whether it charges.
 
 ### Starting and stopping
@@ -133,12 +134,19 @@ The regulation starts by itself when Home Assistant or the integration starts, o
 What is missing is listed on the status page, and under **Settings → Repairs** when Home Assistant starts.
 If the stored configuration (`.storage/kraftvakt.config`) cannot be read, Kraftvakt does not start, the integration shows an error, and the file is left unchanged.
 
-Every start turns all appliances off at once, except the essential appliances, which it turns on, and deactivates all EV chargers.
-The regulation then turns them on one by one in priority order, with the first decision when the first whole regulation window after the start has closed.
-It also starts again this way when a penalty or the safe state ends.
+A start keeps the appliances as it finds them. An appliance is read from its entity where its actions tell what on looks like:
+a switch, light or fan that is on, a thermostat or water heater that is not off, or a thermostat in the HVAC mode its turn-on action sets.
+Any other, such as one with custom actions or a thermostat controlled only by its temperature, is on when an appliance below it is on, and else as the one above it.
+An EV charger whose car charges keeps charging at its minimum current, and the others are deactivated. The essential appliances are turned on.
+The regulation goes on from there, with the first decision when the first whole regulation window after the start has closed.
+When a penalty or the safe state ends, it starts again with everything off, and turns them on one by one in priority order.
 
-The **Regulation** switch, and the button on the status page, stop and start the regulation. Stopping turns everything off except the essential appliances.
-The switch has no stored state, so the regulation runs again after a restart.
+The **Regulation** switch, and the button on the status page, stop and start the regulation. Stopping turns everything off except the essential appliances,
+so a start after a stop finds everything off. The switch has no stored state, so the regulation runs again after a restart of Home Assistant.
+
+A configuration saved in the panel is used from the next start. While the regulation runs, every page of the panel tells that it waits, with a **Restart regulation** button.
+A restart keeps the appliances and EV chargers as the regulation had set them. Removed appliances and EV chargers are turned off first,
+and an appliance that moved in the priority list stays on only when the one above it is on, as when a variant moves it.
 
 ### Cloud-controlled devices
 
@@ -207,7 +215,7 @@ The expression is read at each decision, so the EV chargers share the power anew
 
 The panel has the status page, four configuration pages: **General**, **Appliances**, **EV charging** and **Advanced**, and the **Diagnostics** page.
 Only administrators have access.
-Changes are collected in a draft and stored with **Save**. The configuration pages are locked while the regulation runs; a saved configuration is used from the next start.
+Changes are collected in a draft and stored with **Save**, also while the regulation runs; the regulation uses a saved configuration from the next start or restart.
 
 Actions adapt to the domain of the entity, and every action can also be **Custom actions**, made with the action editor of Home Assistant,
 and every value from a template is a **Custom template**.
@@ -264,7 +272,8 @@ The entity ID keeps the name from when the appliance or EV charger was added.
 
 ### Diagnostics
 
-**Download diagnostics** on the integration's page gives the configuration, the status, everything Kraftvakt holds in memory, the decisions and the last failed actions,
+**Download diagnostics** on the integration's page gives the configuration, with the one in use while a restart waits,
+the status, everything Kraftvakt holds in memory, the decisions and the last failed actions,
 the device of each EV charger with its entities and their values, and the history of the last 24 hours from the recorder, for a bug report.
 What it holds in memory includes the measurements of the power sensor over the last hour, and the decisions of the hour before the last decision,
 with the commands of the last start and of the decisions before those.
@@ -494,10 +503,11 @@ The panel talks to the integration over its own WebSocket commands. All of them 
 |---|---|
 | `kraftvakt/capabilities` | Gives the standard actions per field, the limits and the defaults. |
 | `kraftvakt/charger_profile/get` | Gives the charger profile of a device, if Kraftvakt has one, and the fields of an EV charger it fills. |
-| `kraftvakt/config/get` | Gives the configuration, the names of the entities and what is missing. |
+| `kraftvakt/config/get` | Gives the saved configuration, the names of the entities and what is missing. |
 | `kraftvakt/power_sensor/analysis` | Gives how a sensor reports and the power sensor timeout suggested for it: from the reports of the last hour of the power sensor Kraftvakt follows, else from its history or by listening to it for up to 30 seconds. |
-| `kraftvakt/config/save` | Stores the whole configuration. Refused while the regulation runs. An invalid configuration is not stored, and the response gives the errors per field. |
+| `kraftvakt/config/save` | Stores the whole configuration, used from the next start, also while the regulation runs. An invalid configuration is not stored, and the response gives the errors per field. |
 | `kraftvakt/regulation/set_running` | Starts or stops the regulation, as the **Regulation** switch. |
+| `kraftvakt/regulation/restart` | Starts the regulation with the saved configuration, also while it runs, keeping the appliances and EV chargers. |
 | `kraftvakt/status/subscribe` | Sends the status at once and then for every regulation window, every decision, and on start, stop and save, and when missed regulation windows are skipped. |
 | `kraftvakt/diagnostics/subscribe` | Sends what the diagnostics page shows at the same times as the status, with the measurements and decisions in full at first and then only the new ones. |
 

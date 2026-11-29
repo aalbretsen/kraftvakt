@@ -289,13 +289,15 @@ async def test_another_timeout_and_a_shutdown_remove_the_silence_issue(hass: Hom
     await report_steadily_then_be_silent(hass, freezer, timedelta(seconds=40))
     assert silence_issue(hass) is not None
 
-    runtime.async_stop_regulation()
     await runtime.async_save_config(config_with(window=INTERVAL, timeout_s=120))
+    assert silence_issue(hass) is not None
+    runtime.async_restart_regulation()
     assert silence_issue(hass) is None
     await report(hass, freezer, "2000")
     assert silence_issue(hass) is None
 
     await runtime.async_save_config(config_with(window=INTERVAL, timeout_s=60))
+    runtime.async_restart_regulation()
     await report(hass, freezer, "2000")
     assert silence_issue(hass) is not None
     runtime.async_shutdown()

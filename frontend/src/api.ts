@@ -297,6 +297,8 @@ export interface StatusSnapshot {
   /** Changes each time the stored configuration changes. */
   config_version: number;
   missing: Issue[];
+  /** Whether a saved configuration waits for the regulation to start again. */
+  restart_required: boolean;
   safe_state: boolean;
   /** Whether the power sensor has not reported for the power sensor timeout. */
   power_sensor_silent: boolean;
@@ -332,7 +334,6 @@ export interface CommandError {
 
 /** The error codes of Kraftvakt's commands. */
 export const ERROR_NOT_LOADED = "not_loaded";
-export const ERROR_REGULATION_RUNNING = "regulation_running";
 export const ERROR_CONFIG_INCOMPLETE = "config_incomplete";
 
 export function isCommandError(error: unknown): error is CommandError {
@@ -377,6 +378,9 @@ export const analysePowerSensor = (hass: HomeAssistant, entityId: string) => has
 export const saveConfig = (hass: HomeAssistant, config: KraftvaktConfig) => hass.callWS<SaveResponse>({ type: "kraftvakt/config/save", config });
 
 export const setRunning = (hass: HomeAssistant, running: boolean) => hass.callWS<{ running: boolean }>({ type: "kraftvakt/regulation/set_running", running });
+
+/** Start the regulation with the saved configuration, keeping the appliances and EV chargers as they are. */
+export const restartRegulation = (hass: HomeAssistant) => hass.callWS<{ running: boolean }>({ type: "kraftvakt/regulation/restart" });
 
 /** Get the status now and at each change, until the returned function is called. */
 export const subscribeStatus = (hass: HomeAssistant, onStatus: (status: StatusSnapshot) => void) =>

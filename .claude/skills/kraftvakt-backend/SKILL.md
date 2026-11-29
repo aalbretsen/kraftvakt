@@ -17,7 +17,11 @@ What the regulation must do is in the `kraftvakt-regulation` skill. This file is
   The config entry is empty and the config flow asks for nothing. A stored configuration that cannot be read stops the setup with an error and leaves the file alone.
 - The panel talks to the backend with own WebSocket commands, all `require_admin`.
 - The panel edits a local draft and saves the whole configuration at once.
-- The entities of appliances and chargers are added and removed when the configuration is saved, without reloading the config entry (a reload would start the regulation).
+- The settings hold two configurations: the active one, which the regulation, the measurement, the entities and the status use, and the saved one, which Save stores at once.
+  Every start the user makes, also a restart while the regulation runs, makes the saved configuration active in the runtime, without reloading the config entry:
+  the engine and the action runner are made anew, the measurement follows new general settings, and what the runtime keeps in memory goes on.
+  Why: a reload would lose the measurements, the learned update interval, the decisions kept for the diagnostics and the chargers charged in window.
+- The entities of appliances and chargers are added and removed when a start makes a saved configuration active, without reloading the config entry.
   Registry entries of removed items are removed.
 - A charger is a device in HA, stored as its `device_id`, without an entity of its own. Every entity it names (the on/off entity, the set-current entity,
   the entities of car connected, car charging, the charging power and the fault flag) must belong to that device.
@@ -34,7 +38,8 @@ What the regulation must do is in the `kraftvakt-regulation` skill. This file is
 - Templates and actions run with HA's `Template` and `Script`.
 - The configure button of the integration opens the panel through `config_panel_domain` when the panel is registered.
 - The action lock is shared over reloads, so a new runtime's turn-off commands wait until the previous runtime's actions are done.
-- The diagnostics hold everything the backend keeps in memory. The configuration is in its own section, and what is looked up from it is left out.
+- The diagnostics hold everything the backend keeps in memory. The saved configuration is in its own section, `config`,
+  and the active one in `active_config` while they differ. What is looked up from them is left out.
   A part shows a setting only when it keeps its own copy, such as the power limit the engine uses and the action runner's timeout.
   Callbacks and handles are shown as whether they are set.
   Each object that holds state describes its own with `diagnostics()`, in its own types, and the runtime gives a section per part.
@@ -69,14 +74,15 @@ What the regulation must do is in the `kraftvakt-regulation` skill. This file is
 | `conditions.py` | True/false from an entity, the states of an entity or a template, both as a value and as evidence of true or false, and the charging power from a power sensor or a template. |
 | `devices.py` | The device of a charger: its name, the device of an entity, and the check that a charger's entities belong to its device. |
 | `charger_profiles/` | The charger profiles: `profile.py` describes a profile, `recognition.py` finds the profile of a device and fills a charger from it, `device_description.py` describes a charger's device for the diagnostics, and `profiles/` has one module per profile, listed in `PROFILES`. |
-| `actions.py` | The table of default actions, custom actions, the checks of actions against their entities, and the action runner (one command at a time under a lock, commands that wait merged, errors logged and not retried). |
-| `domain_actions.py` | The table of domain actions, their parameters, script steps and checks. |
-| `regulation/` | The engine (`start`, `stop`, `decide`), the model, steps and ampere steps, waiting, penalty and charging. |
+| `actions.py` | The table of default actions, custom actions, the checks of actions against their entities, the state an action leaves its entity in, and the action runner (one command at a time under a lock, commands that wait merged, errors logged and not retried). |
+| `domain_actions.py` | The table of domain actions, their parameters, which parameter is the state of the entity, script steps and checks. |
+| `regulation/` | The engine (`start`, `stop`, `decide`, `release`), the model, steps and ampere steps, waiting, penalty, charging, and in `start.py` the places of the priority list, the guess for what a start cannot read, and the appliances that moved. |
 | `power_measurement.py` | Follows the power sensor in HA (with the hour before from the recorder and the power sensor timeout), keeps the times of its updates over the last hour and learns its update interval from them, closes the windows by the window clock, at an update or by the clock, skips the missed ones, tells its listeners, and reports a silence close to the timeout. Also analyses a sensor it does not follow, from its history or by listening. |
 | `decision_clock.py` | Counts the closed windows to decisions, and when the next decision and the one that ends a waiting time are expected. Pure Python. |
 | `decision_input.py` | Reads the conditions, the chargers and the user's switches into the input of a decision. |
+| `start_state.py` | Finds the appliances and chargers as they are when the regulation starts: read from their entities, or at a restart as the previous regulation had set them, and which appliances and chargers leave at a restart. |
 | `runtime.py` | Connects the engine to HA: makes a decision when the decision clock says so, runs the commands in a background task, repeats commands, starts when HA has started, saves configuration changes, keeps the last failed actions for the diagnostics, and gives the state of each of its parts for them. |
-| `settings.py` | The one owner of the stored configuration and the positions of the user's switches, saved together, and which window overrides are armed and which chargers charged in window (memory only). |
+| `settings.py` | The one owner of the active and the saved configuration and the positions of the user's switches, saved together, and which window overrides are armed and which chargers charged in window (memory only). |
 | `websocket_api.py` | The WebSocket commands. |
 | `status.py` | The status snapshot. |
 | `entity.py`, `sensor.py`, `binary_sensor.py`, `number.py`, `switch.py` | The entities. The sensors and the binary sensors of the regulation are entity descriptions with a function of the runtime, updated by the status listener. `entity.py` also names appliances and chargers. |
@@ -84,7 +90,7 @@ What the regulation must do is in the `kraftvakt-regulation` skill. This file is
 | `repairs.py` | Repair issues for problems the user fixes in the configuration: the regulation could not start, an entity of an appliance, charger or charger group no longer exists, and a power sensor silent for at least half its timeout. |
 | `decision_log.py` | The decisions kept for the diagnostics: those of the hour before the last decision, the same hour as the measurements, and the commands before them, which are the commands of the last start with those of the later decisions that have left the hour, so what each appliance and charger was set to is known from the last start on. |
 | `diagnostics_feed.py` | What the diagnostics page gets, per subscription: the health of the power sensor and the actions, how the power sensor has reported over the last hour, the start, when commands are repeated, the commands before the decisions, and the measurements and the decisions in parts, every one kept in the first and after a reload, then only the new ones. |
-| `diagnostics.py` | The diagnostics: configuration, status, a section for the state of each part of the runtime, the decisions with the commands before them and the last failed actions, kept in memory by the runtime, the device of each charger, described so a charger profile can be written from it, and the recorded history. The diagnostics tools in `diagnostics/` read `config`, `charger_devices` and `history`, see the `kraftvakt-diagnostics` skill. |
+| `diagnostics.py` | The diagnostics: the saved and the active configuration, status, a section for the state of each part of the runtime, the decisions with the commands before them and the last failed actions, kept in memory by the runtime, the device of each charger of the saved configuration, described so a charger profile can be written from it, and the recorded history. The diagnostics tools in `diagnostics/` read `config`, `charger_devices` and `history`, see the `kraftvakt-diagnostics` skill. |
 | `recorded_history.py` | The recorded history of the last 24 hours of the entities the regulation reads and sets, and Kraftvakt's own entities, with what uses each of them, for the diagnostics. |
 | `json_values.py` | `plain`, which turns the state held in memory into JSON for the diagnostics. |
 
@@ -258,19 +264,21 @@ All commands require an administrator. Commands that need the runtime fail with 
 | `kraftvakt/charger_profile/get` | `device_id` | The name of the device's charger profile and the fields of a charger it fills, as stored; `null` and the fields of the default profile without one. Needs no runtime. |
 | `kraftvakt/capabilities` | – | The default action (domains, service and data) and the domain actions (by key, with their parameters for the field's action kind) per section and field, limits per field (`max: null` means no upper limit), and defaults. |
 | `kraftvakt/power_sensor/analysis` | `entity_id` | How the sensor reports, in seconds, with the power sensor timeout suggested for it: from the updates of the last hour when it is the power sensor Kraftvakt follows and its update interval is known, else from its history, or by listening for up to 30 seconds when the history shows no update interval. Needs no runtime. |
-| `kraftvakt/config/get` | – | The configuration, the entity names and what is missing. |
-| `kraftvakt/config/save` | `config` | Saved with the completed priority list and what is missing, or not saved with the errors. Refused with `regulation_running` while running, checked before validation. Errors are a result, not a WebSocket error, because HA's error cannot carry data. |
-| `kraftvakt/regulation/set_running` | `running` | The new state. Start refused with `config_incomplete`. |
+| `kraftvakt/config/get` | – | The saved configuration, its entity names and what is missing. |
+| `kraftvakt/config/save` | `config` | Saved with the completed priority list and what is missing, or not saved with the errors, also while running. Errors are a result, not a WebSocket error, because HA's error cannot carry data. |
+| `kraftvakt/regulation/set_running` | `running` | The new state. A start uses the saved configuration, and is refused with `config_incomplete` while it is not complete. |
+| `kraftvakt/regulation/restart` | – | Starts the regulation with the saved configuration, also while it runs, keeping the appliances and chargers. Refused with `config_incomplete` as a start is. |
 | `kraftvakt/status/subscribe` | – | Empty result, then status events: at once, at every window, decision, start, stop and save, and when missed windows are skipped. Survives a reload. Events may arrive before the result of another command on the same connection. |
 | `kraftvakt/diagnostics/subscribe` | – | Empty result, then events for the diagnostics page at the same times as the status. The measurements and the decisions come in parts: a part replaces what the panel holds, or holds the items from the first one that may have changed, and tells from when items are kept. The last two measurements are sent again, since a new measurement at the same time replaces the last one and may merge it into the one before. |
 
-A saved configuration is used from the next start without a reload.
+A saved configuration is used from the next start, also a restart, without a reload.
 
 ## Status snapshot
 
 Built in `status.py` and typed in the panel's `api.ts`; keep the two in step. Rules that are not obvious from the code:
 
 - Power in W and energy in Wh. Times are ISO 8601 in HA's time zone.
+- `missing` is what is missing in the saved configuration, and `restart_required` tells that it differs from the active one, so the next start uses another configuration.
 - Averages are `null` until the first window.
 - The next decision time is `null` while stopped. It and the decision that ends a waiting time are expected times, with the windows lasting the regulation window.
 - `regulation_window_s` is the regulation window in seconds.

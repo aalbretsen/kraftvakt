@@ -18,6 +18,7 @@
     "stopped": "Stopped",
     "start": "Start regulation",
     "stop": "Stop regulation",
+    "restart": "Restart regulation",
     "stopped_info": "The regulation is stopped, and all regulated appliances and EV chargers are turned off. The configuration can be changed. When the regulation starts, the appliances are turned on again one by one.",
     "incomplete_title": "The configuration is not complete",
     "start_refused": "The regulation cannot start before the configuration is complete.",
@@ -183,15 +184,15 @@
     "unsaved": "Unsaved changes",
     "fix_before_saving": "Fix the marked settings before saving.",
     "not_saved": "The configuration was not saved. Fix the marked settings.",
-    "save_refused_running": "The configuration cannot be saved while the regulation runs.",
     "leave_title": "Discard unsaved changes?",
     "leave_text": "The changes on the configuration pages are not saved. They are lost if you leave.",
     "stay": "Keep editing",
     "leave": "Discard changes"
   },
-  "locked": {
-    "title": "The configuration is locked",
-    "text": "The regulation runs. Stop the regulation to change the configuration. When the regulation stops, all regulated appliances and EV chargers are turned off."
+  "restart": {
+    "title": "The configuration has changed",
+    "text_running": "Restart the regulation to use the saved configuration. The appliances and EV chargers are kept as they are.",
+    "text_stopped": "The saved configuration is used when the regulation starts."
   },
   "warning": {
     "appliances_title": "Do not turn regulated appliances on or off outside Kraftvakt",
@@ -232,8 +233,7 @@
   },
   "dialog": {
     "ok": "OK",
-    "cancel": "Cancel",
-    "close": "Close"
+    "cancel": "Cancel"
   },
   "general": {
     "measurement": "Power measurement",
@@ -337,8 +337,7 @@
   },
   "list": {
     "drag": "Drag to change the order",
-    "edit": "Edit",
-    "view": "Show"
+    "edit": "Edit"
   },
   "appliances": {
     "priority_title": "Priority list",
@@ -358,7 +357,6 @@
   "appliance": {
     "add_title": "Add appliance",
     "edit_title": "Edit appliance",
-    "view_title": "Appliance",
     "variants": "Variants",
     "variants_info": "Gives the appliance another place in the priority list while the expression is true, for example higher up for the water heater in the morning. The top variant that applies is used.",
     "add_variant": "Add variant",
@@ -414,7 +412,6 @@
   },
   "variant": {
     "edit_title": "Edit variant {name}",
-    "view_title": "Variant {name}",
     "condition": "Expression",
     "delete": "Delete variant",
     "condition_info": "The variant applies while the expression is true, for example between 05 and 08."
@@ -585,7 +582,6 @@
   "charger": {
     "add_title": "Add EV charger",
     "edit_title": "Edit EV charger",
-    "view_title": "EV charger",
     "charging_current": "Charging current",
     "start": "Charging start",
     "start_info": "How long the car may take to start charging after the EV charger is activated.",

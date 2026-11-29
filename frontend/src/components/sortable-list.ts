@@ -1,4 +1,4 @@
-import { mdiDragHorizontalVariant, mdiEye, mdiPencil } from "@mdi/js";
+import { mdiDragHorizontalVariant, mdiPencil } from "@mdi/js";
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import { ifDefined } from "lit/directives/if-defined.js";
@@ -32,16 +32,13 @@ export interface ItemAdded {
  * Fires `item-moved` with the old and new index, `item-added` when a row is
  * dragged in from another list of the same group, and `open-row` with the key
  * of the row whose button was pressed. `ha-sortable` puts a dragged row back,
- * and the rows follow the new `rows`. While locked, the rows cannot be moved
- * and the button only shows them.
+ * and the rows follow the new `rows`.
  */
 @customElement("kraftvakt-sortable-list")
 export class KraftvaktSortableList extends LitElement {
   @property({ attribute: false }) localize!: Localize;
 
   @property({ attribute: false }) rows: ListRow[] = [];
-
-  @property({ type: Boolean }) locked = false;
 
   /** Lists of the same group share their rows by dragging. Set before the list is first shown. */
   @property() group?: string;
@@ -51,14 +48,7 @@ export class KraftvaktSortableList extends LitElement {
 
   protected render() {
     return html`
-      <ha-sortable
-        handle-selector=".handle"
-        group=${ifDefined(this.group)}
-        .disabled=${this.locked}
-        @item-moved=${this.itemMoved}
-        @item-added=${this.itemAdded}
-        @item-removed=${this.itemRemoved}
-      >
+      <ha-sortable handle-selector=".handle" group=${ifDefined(this.group)} @item-moved=${this.itemMoved} @item-added=${this.itemAdded} @item-removed=${this.itemRemoved}>
         <div class="list" data-empty=${this.emptyText}>
           ${repeat(
             this.rows,
@@ -73,7 +63,7 @@ export class KraftvaktSortableList extends LitElement {
   private renderRow(row: ListRow, index: number) {
     return html`
       <div class="row ${row.highlighted ? "highlighted" : ""}" data-key=${row.key}>
-        ${this.locked ? nothing : html`<ha-svg-icon class="handle" .path=${mdiDragHorizontalVariant} title=${this.localize("list.drag")}></ha-svg-icon>`}
+        <ha-svg-icon class="handle" .path=${mdiDragHorizontalVariant} title=${this.localize("list.drag")}></ha-svg-icon>
         <span class="rank">${index + 1}</span>
         ${row.iconPath ? html`<ha-svg-icon class="icon" .path=${row.iconPath}></ha-svg-icon>` : nothing}
         <div class="main">
@@ -84,8 +74,8 @@ export class KraftvaktSortableList extends LitElement {
           row.openable
             ? html`
                 <ha-icon-button
-                  .path=${this.locked ? mdiEye : mdiPencil}
-                  .label=${this.localize(this.locked ? "list.view" : "list.edit")}
+                  .path=${mdiPencil}
+                  .label=${this.localize("list.edit")}
                   @click=${() => this.dispatchEvent(new CustomEvent("open-row", { detail: row.key }))}
                 ></ha-icon-button>
               `

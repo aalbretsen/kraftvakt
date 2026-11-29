@@ -1,14 +1,14 @@
-import { mdiPlay, mdiStop } from "@mdi/js";
+import { mdiPlay, mdiRestart, mdiStop } from "@mdi/js";
 import { LitElement, css, html } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
-import { ERROR_CONFIG_INCOMPLETE, errorMessage, isCommandError, setRunning } from "../api";
+import { ERROR_CONFIG_INCOMPLETE, errorMessage, isCommandError, restartRegulation, setRunning } from "../api";
 import type { Localize } from "../localize";
 import type { HomeAssistant } from "../types";
 
 /**
- * The button that starts or stops the regulation. A stop button is a danger
- * button, a start button a filled one.
+ * The button that starts or stops the regulation, or with `restart` starts it
+ * again while it runs. A stop button is a danger button, the others filled ones.
  *
  * The new status comes with the status subscription. Fires `running-error`
  * with the text to show when the regulation cannot start or stop.
@@ -27,9 +27,20 @@ export class KraftvaktRunningButton extends LitElement {
 
   @property({ type: Boolean }) disabled = false;
 
+  /** Whether the button starts the regulation again while it runs, instead of stopping it. */
+  @property({ type: Boolean }) restart = false;
+
   @state() private changing = false;
 
   protected render() {
+    if (this.restart && this.running) {
+      return html`
+        <ha-button .disabled=${this.disabled || this.changing} @click=${this.toggle}>
+          <ha-svg-icon slot="start" .path=${mdiRestart}></ha-svg-icon>
+          ${this.localize("status.restart")}
+        </ha-button>
+      `;
+    }
     return this.running
       ? html`
           <ha-button variant="danger" appearance=${this.appearance} .disabled=${this.disabled || this.changing} @click=${this.toggle}>
@@ -49,7 +60,7 @@ export class KraftvaktRunningButton extends LitElement {
     this.changing = true;
     this.fireError(undefined);
     try {
-      await setRunning(this.hass, !this.running);
+      await (this.restart && this.running ? restartRegulation(this.hass) : setRunning(this.hass, !this.running));
     } catch (error) {
       this.fireError(
         isCommandError(error) && error.code === ERROR_CONFIG_INCOMPLETE ? this.localize("status.start_refused") : this.localize("panel.error", { message: errorMessage(error) }),

@@ -78,5 +78,6 @@ The file must come from a Home Assistant with the recorder, which is loaded by d
 - **attributes changed:** under an entity Kraftvakt sets, how often each attribute changed, such as the target temperature of a thermostat.
 - **no recorded states:** under an entity the recorder has nothing for, as when it is excluded from the recorder, so its counts tell nothing.
 
-Every start of the regulation turns the appliances off and deactivates the EV chargers, so read the counts together with **Regulation** and the EV charger's state,
-which show the starts and stops. The car's own starts and stops show in car charging and the EV charger's state.
+A stop turns the appliances off and deactivates the EV chargers, and so does the start after a penalty or the safe state,
+so read the counts together with **Regulation**, the safe state, the penalty and the EV charger's state, which show the starts and stops.
+The car's own starts and stops show in car charging and the EV charger's state.

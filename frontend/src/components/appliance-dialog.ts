@@ -1,4 +1,4 @@
-import { mdiDragHorizontalVariant, mdiEye, mdiPencil, mdiPlus } from "@mdi/js";
+import { mdiDragHorizontalVariant, mdiPencil, mdiPlus } from "@mdi/js";
 import { css, html, nothing, type PropertyValues } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { repeat } from "lit/directives/repeat.js";
@@ -133,7 +133,6 @@ export class KraftvaktApplianceDialog extends ItemDialog<Appliance> {
         .kind=${field}
         optional
         .error=${issue ? this.describe(issue) : undefined}
-        .disabled=${this.locked}
         @value-changed=${(event: CustomEvent<{ value: Condition }>) => this.changeDraft({ [field]: event.detail.value })}
       ></kraftvakt-condition-field>
     `;
@@ -143,29 +142,24 @@ export class KraftvaktApplianceDialog extends ItemDialog<Appliance> {
     return APPLIANCE_ACTIONS.map((name) => this.renderActionGroup(name, issues));
   }
 
-  /** The variants, sorted in the order their expressions are evaluated, with their errors. Left out in view mode when there are none. */
+  /** The variants, sorted in the order their expressions are evaluated, with their errors. */
   private renderVariants() {
-    if (this.locked && this.draft.variants.length === 0) {
-      return nothing;
-    }
     const errors = [...this.errors(), ...this.saveErrors];
-    const editable = this.locked || this.errors().length === 0;
+    const editable = this.errors().length === 0;
     return this.renderGroup({
       title: this.localize("appliance.variants"),
       description: this.localize("appliance.variants_info"),
-      control: this.locked
-        ? nothing
-        : html`
-            <ha-button @click=${this.addVariant}>
-              <ha-svg-icon slot="start" .path=${mdiPlus}></ha-svg-icon>
-              ${this.localize("appliance.add_variant")}
-            </ha-button>
-          `,
+      control: html`
+        <ha-button @click=${this.addVariant}>
+          <ha-svg-icon slot="start" .path=${mdiPlus}></ha-svg-icon>
+          ${this.localize("appliance.add_variant")}
+        </ha-button>
+      `,
       content:
         this.draft.variants.length === 0
           ? nothing
           : html`
-              <ha-sortable handle-selector=".handle" .disabled=${this.locked} @item-moved=${this.variantMoved}>
+              <ha-sortable handle-selector=".handle" @item-moved=${this.variantMoved}>
                 <div class="variants">
                   ${repeat(
                     this.draft.variants,
@@ -189,16 +183,11 @@ export class KraftvaktApplianceDialog extends ItemDialog<Appliance> {
     return html`
       <div class="variant">
         <div class="variant-row">
-          ${this.locked ? nothing : html`<ha-svg-icon class="handle" .path=${mdiDragHorizontalVariant}></ha-svg-icon>`}
+          <ha-svg-icon class="handle" .path=${mdiDragHorizontalVariant}></ha-svg-icon>
           <div class="label">
             ${this.renderForm(LABEL_SCHEMA, variantIssues, (value) => this.changeVariant(variant.id, { label: (value.label as string | undefined) ?? "" }), variant)}
           </div>
-          <ha-icon-button
-            .path=${this.locked ? mdiEye : mdiPencil}
-            .label=${this.localize(this.locked ? "list.view" : "list.edit")}
-            .disabled=${!editable}
-            @click=${() => this.openVariant(variant.id)}
-          ></ha-icon-button>
+          <ha-icon-button .path=${mdiPencil} .label=${this.localize("list.edit")} .disabled=${!editable} @click=${() => this.openVariant(variant.id)}></ha-icon-button>
         </div>
         ${otherIssues.map((issue) => html`<div class="error">${this.label(issue.field ?? "")}: ${this.describe(issue)}</div>`)}
       </div>
@@ -207,9 +196,7 @@ export class KraftvaktApplianceDialog extends ItemDialog<Appliance> {
 
   /** The variant dialog edits the appliance as it is in the draft, so the changes here are applied first. */
   private openVariant(id: string): void {
-    if (!this.locked) {
-      this.dispatchEvent(new CustomEvent("item-changed", { detail: this.draft }));
-    }
+    this.dispatchEvent(new CustomEvent("item-changed", { detail: this.draft }));
     this.dispatchEvent(new CustomEvent("variant-opened", { detail: id }));
     this.close();
   }

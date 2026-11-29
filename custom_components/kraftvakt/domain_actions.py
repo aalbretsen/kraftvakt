@@ -40,11 +40,13 @@ class ActionParameter:
 
     The options and the range come from attributes of the entity. The default
     option is the first preferred option for the action kind that the entity
-    supports.
+    supports. A parameter that `is_state` sets the state of the entity, as the
+    HVAC mode is the state of a thermostat.
     """
 
     name: str
     type: ParameterType
+    is_state: bool = False
     options_attribute: str | None = None
     preferred_options: Mapping[ActionKind, tuple[str, ...]] = field(default_factory=dict)
     min_attribute: str | None = None
@@ -147,6 +149,7 @@ class DomainAction:
 HVAC_MODE: Final = ActionParameter(
     "hvac_mode",
     ParameterType.OPTION,
+    is_state=True,
     options_attribute="hvac_modes",
     preferred_options={
         ActionKind.TURN_ON: ("heat", "auto"),
@@ -195,6 +198,14 @@ def domain_action_steps(kind: ActionKind, entity_id: str, action: ActionConfig) 
     if action.is_missing or any(parameter.name not in action.data for parameter in domain_action.parameters):
         raise ValueError(f"a value of {action.domain_action} is not chosen")
     return domain_action.steps(entity_id, action.data)
+
+
+def domain_action_state(action: ActionConfig) -> str | None:
+    """Return the state the domain action leaves its entity in, when one of its values is that state."""
+    domain_action = DOMAIN_ACTIONS.get(action.domain_action or "")
+    parameters = domain_action.parameters if domain_action is not None else ()
+    state = next((action.data.get(parameter.name) for parameter in parameters if parameter.is_state), None)
+    return state if isinstance(state, str) else None
 
 
 def domain_action_issues(kind: ActionKind, entity_id: str, action: ActionConfig, state: State | None) -> list[tuple[str | None, str]]:

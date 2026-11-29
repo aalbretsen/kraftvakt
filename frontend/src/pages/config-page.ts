@@ -18,8 +18,6 @@ export interface ItemList {
   add: string;
   empty: string;
   rows: ListRow[];
-  /** Locked lists can only be viewed: nothing can be added, moved or changed. */
-  locked: boolean;
   onAdd: () => void;
   onMoved: (event: CustomEvent<{ oldIndex: number; newIndex: number }>) => void;
   onOpen: (event: CustomEvent<string>) => void;
@@ -47,8 +45,7 @@ export interface Card {
 /**
  * What every configuration page gets from the panel, and what the pages share.
  *
- * `config` is the draft while the regulation is stopped, and the saved
- * configuration while it runs and the configuration is locked.
+ * `config` is the draft.
  * `issues` are the mistakes and what is missing in the draft.
  */
 export class ConfigPage extends LitElement {
@@ -68,8 +65,6 @@ export class ConfigPage extends LitElement {
 
   /** The errors the backend gave when the draft was last saved, also included in `issues`. */
   @property({ attribute: false }) saveErrors: Issue[] = [];
-
-  @property({ type: Boolean, reflect: true }) locked = false;
 
   protected changeConfig(config: KraftvaktConfig): void {
     fireDraftChanged(this, config);
@@ -116,7 +111,7 @@ export class ConfigPage extends LitElement {
 
   protected renderAddButton(list: ItemList) {
     return html`
-      <ha-button .disabled=${list.locked} @click=${list.onAdd}>
+      <ha-button @click=${list.onAdd}>
         <ha-svg-icon slot="start" .path=${mdiPlus}></ha-svg-icon>
         ${list.add}
       </ha-button>
@@ -128,10 +123,8 @@ export class ConfigPage extends LitElement {
       ? html`<div class="empty">${list.empty}</div>`
       : html`
           <kraftvakt-sortable-list
-            class=${list.locked ? "locked" : ""}
             .localize=${this.localize}
             .rows=${list.rows}
-            .locked=${list.locked}
             .group=${list.group}
             .emptyText=${list.empty}
             @item-moved=${list.onMoved}
@@ -150,10 +143,6 @@ export class ConfigPage extends LitElement {
       }
       :host([narrow]) {
         gap: 8px;
-      }
-      /* HA's number field keeps its full text colour when disabled. */
-      :host([locked]) ha-form {
-        opacity: 0.6;
       }
       .card-header {
         display: flex;
@@ -204,9 +193,6 @@ export class ConfigPage extends LitElement {
       .empty {
         padding: 0 16px 16px;
         color: var(--secondary-text-color);
-      }
-      kraftvakt-sortable-list.locked {
-        opacity: 0.6;
       }
     `,
   ];

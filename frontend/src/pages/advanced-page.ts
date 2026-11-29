@@ -171,7 +171,6 @@ export class KraftvaktAdvancedPage extends SettingsFormPage {
         .step=${range.resolution}
         .value=${value}
         .withTooltip=${false}
-        ?disabled=${this.locked}
         @input=${(event: Event) => this.changeCurve(name, Number((event.target as HTMLInputElement).value))}
       ></ha-slider>
       <span class="slider-value">${new Intl.NumberFormat(this.hass.language).format(shownValue)}${unit}</span>
@@ -264,9 +263,6 @@ export class KraftvaktAdvancedPage extends SettingsFormPage {
       }
       .sliders ha-slider {
         width: 100%;
-      }
-      :host([locked]) .sliders {
-        opacity: 0.6;
       }
       .slider-value {
         text-align: end;

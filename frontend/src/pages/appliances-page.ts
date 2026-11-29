@@ -45,7 +45,6 @@ export class KraftvaktAppliancesPage extends ConfigPage {
       add: this.localize("appliances.add"),
       empty: this.localize("appliances.empty"),
       rows: this.config.priority.map((entry) => this.row(entry)),
-      locked: this.locked,
       onAdd: this.addAppliance,
       onMoved: this.entryMoved,
       onOpen: this.openRow,
@@ -68,7 +67,6 @@ export class KraftvaktAppliancesPage extends ConfigPage {
         .variantId=${variantId}
         .applianceName=${this.applianceName(appliance)}
         .saveErrors=${this.applianceSaveErrors(appliance)}
-        .locked=${this.locked}
         @item-changed=${this.applianceChanged}
         @closed=${() => (this.editingVariant = undefined)}
       ></kraftvakt-variant-dialog>
@@ -85,7 +83,6 @@ export class KraftvaktAppliancesPage extends ConfigPage {
         .isNew=${isNew}
         .usedEntities=${this.entitiesUsedBesides(appliance.id)}
         .saveErrors=${this.applianceSaveErrors(appliance)}
-        .locked=${this.locked}
         @item-changed=${this.applianceChanged}
         @item-deleted=${this.applianceDeleted}
         @variant-opened=${(event: CustomEvent<string>) => (this.variantToOpen = event.detail)}

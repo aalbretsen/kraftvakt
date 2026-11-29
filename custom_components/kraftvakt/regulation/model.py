@@ -41,6 +41,23 @@ class DecisionInput:
 
 
 @dataclass(frozen=True, slots=True)
+class StartState:
+    """How a start finds the appliances and chargers, so it keeps them as they are.
+
+    `appliances_on` holds the appliances kept on, `current_variants` the
+    current variant of each appliance, and `chargers_kept` the chargers kept
+    activated at their minimum current. `moved` holds the appliances whose place
+    in the priority list changed at a restart, handled at the first decision as
+    if they had switched variant.
+    """
+
+    appliances_on: frozenset[str] = frozenset()
+    current_variants: Mapping[str, str | None] = field(default_factory=dict)
+    chargers_kept: frozenset[str] = frozenset()
+    moved: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
 class TurnOnAppliance:
     """Run the action that turns the appliance on, as its variant does it."""
 
@@ -181,12 +198,14 @@ class RegulationState:
     appliance and charger was last sent a command. `settling_since` holds when
     each settling step was turned on, and `damped_since` when each ampere step
     was taken back for power. `repeats` counts the steps turned on again, and
-    `activations` the chargers activated again.
+    `activations` the chargers activated again. `moved` holds the appliances
+    whose place changed at a restart, until the first decision handles them.
     """
 
     started_at: datetime | None = None
     appliances_on: set[str] = field(default_factory=set)
     current_variants: dict[str, str | None] = field(default_factory=dict)
+    moved: frozenset[str] = frozenset()
     excluded_appliances: frozenset[str] = frozenset()
     waiting: Waiting | None = None
     power_to_free: PowerToFree | None = None

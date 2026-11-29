@@ -18,6 +18,7 @@
     "stopped": "Stoppet",
     "start": "Start regulering",
     "stop": "Stopp regulering",
+    "restart": "Start regulering på nytt",
     "stopped_info": "Reguleringen er stoppet, og alle regulerte apparater og elbilladere er slått av. Nå kan du endre konfigurasjonen. Når reguleringen starter igjen, slås apparatene på ett og ett.",
     "incomplete_title": "Konfigurasjonen er ikke ferdig",
     "start_refused": "Reguleringen kan ikke starte før konfigurasjonen er ferdig.",
@@ -183,15 +184,15 @@
     "unsaved": "Ulagrede endringer",
     "fix_before_saving": "Rett opp de merkede innstillingene før du lagrer.",
     "not_saved": "Konfigurasjonen ble ikke lagret. Rett opp de merkede innstillingene.",
-    "save_refused_running": "Konfigurasjonen kan ikke lagres mens reguleringen kjører.",
     "leave_title": "Forkaste endringene?",
     "leave_text": "Endringene på konfigurasjonssidene er ikke lagret, og går tapt hvis du går videre.",
     "stay": "Fortsett å redigere",
     "leave": "Forkast endringene"
   },
-  "locked": {
-    "title": "Konfigurasjonen er låst",
-    "text": "Reguleringen kjører. Stopp den for å endre konfigurasjonen. Da slås alle regulerte apparater og elbilladere av."
+  "restart": {
+    "title": "Konfigurasjonen er endret",
+    "text_running": "Start reguleringen på nytt for å bruke den lagrede konfigurasjonen. Apparatene og elbilladerne beholdes som de er.",
+    "text_stopped": "Den lagrede konfigurasjonen brukes når reguleringen starter."
   },
   "warning": {
     "appliances_title": "Ikke slå regulerte apparater av eller på selv",
@@ -232,8 +233,7 @@
   },
   "dialog": {
     "ok": "OK",
-    "cancel": "Avbryt",
-    "close": "Lukk"
+    "cancel": "Avbryt"
   },
   "general": {
     "measurement": "Effektmåling",
@@ -337,8 +337,7 @@
   },
   "list": {
     "drag": "Dra for å endre rekkefølgen",
-    "edit": "Rediger",
-    "view": "Vis"
+    "edit": "Rediger"
   },
   "appliances": {
     "priority_title": "Prioritetsliste",
@@ -358,7 +357,6 @@
   "appliance": {
     "add_title": "Legg til apparat",
     "edit_title": "Rediger apparat",
-    "view_title": "Apparat",
     "variants": "Varianter",
     "variants_info": "Gir apparatet en annen plass i prioritetslisten når uttrykket er sant, for eksempel høyere opp for varmtvannsberederen om morgenen. Den øverste varianten som gjelder, brukes.",
     "add_variant": "Legg til variant",
@@ -414,7 +412,6 @@
   },
   "variant": {
     "edit_title": "Rediger variant {name}",
-    "view_title": "Variant {name}",
     "condition": "Uttrykk",
     "delete": "Slett variant",
     "condition_info": "Varianten gjelder når uttrykket er sant, for eksempel mellom kl. 05 og 08."
@@ -585,7 +582,6 @@
   "charger": {
     "add_title": "Legg til elbillader",
     "edit_title": "Rediger elbillader",
-    "view_title": "Elbillader",
     "charging_current": "Ladestrøm",
     "start": "Oppstart",
     "start_info": "Hvor lang tid bilen kan bruke på å begynne å lade etter at elbilladeren er aktivert.",

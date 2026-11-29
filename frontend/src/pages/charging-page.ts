@@ -72,7 +72,7 @@ export class KraftvaktChargingPage extends ConfigPage {
       ${this.renderPageFooter(
         groups.length > 0 ? this.localize("charging.switches_info") : "",
         html`
-          <ha-button .disabled=${this.locked} @click=${this.addGroup}>
+          <ha-button @click=${this.addGroup}>
             <ha-svg-icon slot="start" .path=${mdiPlus}></ha-svg-icon>
             ${this.localize("charging.add_group")}
           </ha-button>
@@ -93,7 +93,6 @@ export class KraftvaktChargingPage extends ConfigPage {
       add: this.localize("charging.add"),
       empty: this.localize("charging.empty"),
       rows: group.chargers.map((charger) => this.row(charger)),
-      locked: this.locked,
       group: "kraftvakt-chargers",
       onAdd: () => this.addCharger(group),
       onMoved: (event) => this.chargerMoved(group, event),
@@ -117,7 +116,7 @@ export class KraftvaktChargingPage extends ConfigPage {
       footer: this.renderCardFooter(
         empty ? "" : this.localize("charging.delete_group_not_empty"),
         html`
-          <ha-button variant="danger" appearance="plain" .disabled=${this.locked || !empty} @click=${() => this.deleteGroup(group)}>
+          <ha-button variant="danger" appearance="plain" .disabled=${!empty} @click=${() => this.deleteGroup(group)}>
             <ha-svg-icon slot="start" .path=${mdiDelete}></ha-svg-icon>
             ${this.localize("charging.delete_group")}
           </ha-button>
@@ -139,7 +138,6 @@ export class KraftvaktChargingPage extends ConfigPage {
         .data=${groupForm(group)}
         .schema=${schema.map((field) => (this.sharingDisabled(group, field.name) ? { ...field, disabled: true } : field))}
         .error=${errors}
-        .disabled=${this.locked}
         .computeLabel=${(field: { name: keyof GroupForm }) => this.localize(FIELD_LABELS[field.name])}
         .computeHelper=${(field: { name: string }) => withLineBreaks(this.groupHelper(group, field.name))}
         .computeError=${(error: string) => error}
@@ -158,7 +156,7 @@ export class KraftvaktChargingPage extends ConfigPage {
         .variables=${{ power_limit: this.config.general.power_limit_w }}
         kind="one_at_a_time"
         .error=${this.formErrors("charger_groups", group.id).one_at_a_time}
-        .disabled=${this.locked || this.sharingDisabled(group, "one_at_a_time")}
+        .disabled=${this.sharingDisabled(group, "one_at_a_time")}
         @value-changed=${(event: CustomEvent<{ value: Condition }>) => this.changeGroup({ ...group, one_at_a_time: event.detail.value })}
       ></kraftvakt-condition-field>
     `;
@@ -185,7 +183,6 @@ export class KraftvaktChargingPage extends ConfigPage {
         .isNew=${isNew}
         .usedEntities=${this.entitiesUsedBesides(charger.id)}
         .saveErrors=${issuesFor(this.saveErrors, "chargers", charger.id)}
-        .locked=${this.locked}
         @item-changed=${(event: CustomEvent<Charger>) => this.chargerChanged(groupId, event.detail)}
         @item-deleted=${this.chargerDeleted}
         @closed=${() => (this.editing = undefined)}

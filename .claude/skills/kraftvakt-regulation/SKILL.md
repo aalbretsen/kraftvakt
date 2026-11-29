@@ -53,6 +53,9 @@ The ranges and defaults below are part of the specification; the code holds them
 | Current variant | The variant of the topmost true expression, or the appliance itself when none is true. Only this entry takes part. |
 | Step | An entry the regulation switches: the current variant of an appliance that is not essential, or an ampere step. |
 | Safe state | Everything off and nothing turned on, because there is no valid power measurement. |
+| Active configuration | The configuration the regulation and the entities use, made active by the last start. |
+| Saved configuration | The configuration stored by Save, which becomes the active configuration at the next start. |
+| Restart | A start while the regulation runs, with the saved configuration, which keeps the appliances and chargers as the regulation had set them. |
 | Penalty threshold | 0–10 000 W above the power limit, default 100 W. |
 | Overconsumption | Net energy above the power limit since the overconsumption state started (above adds, below subtracts). |
 | Penalty period | Safety valve: everything held off until the overconsumption is paid back. Should never be needed. |
@@ -93,20 +96,22 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
 ## Ground rules
 
 - Kraftvakt only decides whether an appliance may be on. It never estimates what an appliance uses from changes in the total consumption.
-- It does not read or react to the state of appliances. It assumes each one is as Kraftvakt last told it, and repeats that command now and then (see Command repeat).
+- It does not react to the state of appliances, and reads it only at a start (see Start and stop).
+  It assumes each one is as Kraftvakt last told it, and repeats that command now and then (see Command repeat).
   Switching appliances outside Kraftvakt can disturb the regulation. Exception: for chargers it reads actively charging and car connected.
 - A failed action, also one stopped by the action timeout, is logged and not retried. The regulation goes on as if it worked.
   The command repeat sends the command for the state again later.
 - Commands that wait for an action that has not finished are merged with newer ones, as the commands of one decision are (see Decisions).
   Why: a slow action, as with a cloud service that is down, must not be followed by a burst of outdated commands that switch a device on and off.
-- Only the current configuration is regulated. Kraftvakt never hands an appliance or charger back: removed, excluded, with the regulation stopped or the integration removed,
-  it stays as last commanded, and the user sets it as wanted.
-- The configuration can only be changed while the regulation is stopped, except the user's switches (one per appliance, two per charger),
-  charge until disconnected (see EV charging) and the power limit (see Power limit entity).
-  Everything is off while stopped, so removed appliances are already off and new ones are controlled from the next start.
+- Only the active configuration is regulated. Kraftvakt never hands an appliance or charger back: excluded, with the regulation stopped or the integration removed,
+  it stays as last commanded, and the user sets it as wanted. One removed at a restart gets the commands a stop gives it.
+- A saved configuration becomes active at the next start, also while the regulation runs, and the regulation runs on the active configuration until then.
+  The user's switches (one per appliance, two per charger), charge until disconnected (see EV charging) and the power limit (see Power limit entity)
+  change the active and the saved configuration at once.
 - The state of the regulation (on/off, waiting times, repeated turn-on counters, settling steps, damped ampere steps, overconsumption, penalty, current charging priority,
   bypassed chargers, measured power per ampere, current variants, excluded appliances, when each appliance and charger last got a command)
-  starts again with defaults at every start: HA or integration start, user start, after the safe state and after a penalty.
+  starts again with defaults at every start: HA or integration start, user start, restart, after the safe state and after a penalty.
+  Only which appliances are on, their current variants and the chargers kept activated come from what a start finds (see Start and stop).
   The configuration and the switch positions are kept over any restart.
 - True/false from HA is a condition: a boolean entity or a template, and for the conditions of a charger (car connected, car charging and the fault flag)
   also the states of an entity. The chosen states count as true, or, when the user chooses so, as false, and every other state as the opposite.
@@ -145,7 +150,7 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
   except that each value holds until the next, since the recorder keeps only changes.
   The time HA was down counts with the last value recorded before it stopped. Without a recorder or any valid history, the missing past is filled with the first measured value.
   The regulation window is not affected: the first one starts at startup.
-  Why: everything is turned off at start, so the first value after a restart is only the background and cannot stand for the hour before.
+  Why: the first value after a restart shows only that moment, and the appliances may have been switched otherwise during the hour before.
 - Validity is the state when a window closes. A power sensor that has not reported for the power sensor timeout is invalid.
   A gap inside a window is filled with the last valid value, and the update after it covers the time since the gap started or the last close.
 - One window closing without a valid value is tolerated (the last valid value is used).
@@ -163,10 +168,10 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
   Waiting times, the start delay and the command repeat count it as time that has passed.
   A warning is logged. Why: closing the missed windows one by one would replay their decisions at once, by the old clock.
 - Silence close to the timeout: a longest silence of at least half the power sensor timeout is reported as a repair issue, with a warning in the log,
-  and the regulation goes on. It is removed when the longest silence is shorter again, when another power sensor or power sensor timeout is saved,
+  and the regulation goes on. It is removed when the longest silence is shorter again, when a start makes another power sensor or power sensor timeout active,
   and when the integration stops. Why: a reader that reports only when the power changes can be silent for minutes while the power is steady,
   and silent longer than the timeout, it puts the regulation in the safe state.
-- Saving a configuration does not restart the averages. A new power sensor is followed from the save, with its update interval learned anew,
+- A start with a new configuration does not restart the averages. A new power sensor is followed from that start, with its update interval learned anew,
   and a new regulation window applies from the next window.
 
 ## Decisions
@@ -182,7 +187,7 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
   6. Forced switch-offs: chargers not allowed to charge, chargers whose car is known to have left with dynamic charging order,
      and with one charger at a time the chargers after the one that charges (all ampere steps off and deactivate),
      newly bypassed chargers and chargers held at minimum down to one ampere step, excluded appliances,
-     appliances that switch variant and do not stay on (see Variants) or are included again.
+     appliances that switch variant or moved at a restart and do not stay on (see Variants), or are included again.
      Essential appliances that are included again are turned on here (see Essential appliances).
   7. Build the ordered steps (current variants, ampere steps in place of the entry of their group).
   8. Above the limit: free the power above the limit (see Freeing power), without waiting, and cancel any waiting.
@@ -196,7 +201,7 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
   A charger gets only its last activation or deactivation, with the current set before it, and its last current after it.
 - Only one step is turned on or off per decision based on free power.
   Several may be switched off at once only when consumption must drop at once or switching does not change consumption: start and stop, safe state, penalty,
-  chargers not allowed to charge, bypassed chargers and chargers held at minimum, excluded appliances, variant switches, appliances included again,
+  chargers not allowed to charge, bypassed chargers and chargers held at minimum, excluded appliances, variant switches, appliances moved at a restart, appliances included again,
   the chargers after the one that charges with one charger at a time, a switch-over, and freeing power above the limit or to make room.
 - Turn on only when the regulation average is under the limit minus the turn-on margin, and average plus power reserve is at most the limit.
   The held power reserves above the step, and in the step's own group, count as used:
@@ -296,17 +301,36 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
 
 ## Start and stop
 
-- Every start turns off every appliance in the configuration, once per appliance even with variants, and deactivates every charger.
-  The same holds wherever everything is turned off. The essential appliances that are not excluded are turned on instead, except in a penalty.
-  The current variant is found at the first decision, so a start uses the appliance's own turn-off action, and stop, the safe state and a penalty use the current variant's.
-- Starts: when HA has finished starting (so the appliances' integrations are loaded), at once after a reload of the integration, when the user starts it,
+- A start keeps the appliances and chargers as it finds them, and sends each the command for how it is kept, with the actions of its current variant:
+  - The current variants are found first, since the place in the priority list and the actions depend on them.
+  - An appliance is found on or off from its entity, by the state the actions of its current variant leave: a default action leaves it off, or in any other state,
+    and a domain action that sets the HVAC mode leaves that mode. A custom action, an action that only sets the temperature, a state both actions leave,
+    and an entity that is unavailable or unknown tell nothing.
+  - An appliance that tells nothing is on when a step below it is found on, since everything above a step that is on is on, and else as the step above it, off at the top.
+    A charger group counts as on when one of its chargers is kept.
+  - A charger that is not excluded, with its car connected and actively charging, is kept activated at its minimum current. The other chargers are deactivated.
+    A kept charger gets only its minimum current, since activating may start a new charging session.
+    It counts as activated its start delay before the start, so it is not starting, since its car already draws power.
+  - The essential appliances that are not excluded are turned on, and the excluded appliances are turned off.
+  Why: the appliances are kept as they were over a restart of HA, an update and a new configuration, instead of being switched off and on again one by one.
+  So a start after a stop finds everything off, unless it was switched by hand meanwhile.
+- A restart finds the appliances as the regulation had set them, and reads only those that are new or control another entity.
+  Before it, an appliance or charger that is removed, or controls another entity or device, gets the commands a stop gives it, with the actions of the previous configuration.
+  An appliance outside the longest order the previous and the new priority list have in common, or with another current variant, has moved,
+  and the first decision handles it as an appliance that switches variant (see Variants). Why: moving one appliance moves only that one, not every entry it passed.
+  The chargers are found as at any start, so a changed charging priority, one at a time or dynamic charging order apply at the first decision,
+  by the same rules as an expression of one at a time that changes.
+- A start after the safe state or a penalty turns off every appliance in the configuration, once per appliance even with variants, and deactivates every charger.
+  The same holds wherever everything is turned off: stop, the safe state and a penalty, each with the turn-off action of the current variant.
+  The essential appliances that are not excluded are turned on instead, except in a penalty.
+- Starts: when HA has finished starting (so the appliances' integrations are loaded), at once after a reload of the integration, when the user starts or restarts it,
   when a penalty ends and when the power sensor is back after the safe state.
   The regulation always tries to start when HA starts and when the integration is reloaded (for example after an update).
   If the user starts or stops before HA has finished starting, that wins.
-- After a reload, the turn-off commands wait until the previous runtime's actions are done.
+- After a reload, the commands of the start wait until the previous runtime's actions are done.
 - The user stops and starts from the panel or the regulation switch; they are the same function. Stopping turns everything off at once and makes no more decisions.
-  Excluded appliances are read from the switches at a start and a stop.
-- The regulation can only start when the configuration is complete: power sensor chosen; every appliance has entity, turn-on and turn-off action; every charger has entity,
+  The user restarts from the panel, while a saved configuration waits. Excluded appliances are read from the switches at a start and a stop.
+- The regulation can only start when the saved configuration is complete: power sensor chosen; every appliance has entity, turn-on and turn-off action; every charger has entity,
   activate, deactivate and set-current actions, car connected, a charging power, and with deactivate on fault a fault flag.
 
 ## Command repeat
@@ -371,7 +395,8 @@ the others have entity category diagnostic.
   Staying on is no switch: it does not count against one step per decision and leaves the repeated turn-on counters of the other steps alone.
   Any other appliance that switches variant is off afterwards at the new place and comes on again the normal way.
   It is sent the turn-off action of the new variant also when it was off, since variants may turn it off in different ways (for example a thermostat in heat or cool mode).
-  The appliance itself is the variant before the first decision after a start. If it was off and its new place is above a step that is on,
+  Before the first decision after a start, the variant is the one the start found, or the appliance itself after the safe state or a penalty.
+  If it was off and its new place is above a step that is on,
   the lowest step below it that may be switched off for room is switched off to give room at once, and more room is made at the next decisions if needed (see Making room).
   As in Freeing power, a bypassed charger and a charger whose car does not charge actively are passed, since switching them off frees nothing.
   Its waiting time and repeated turn-on counter are reset.

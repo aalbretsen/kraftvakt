@@ -33,6 +33,7 @@ def status_snapshot(hass: HomeAssistant, runtime: KraftvaktRuntime) -> dict[str,
         "running": runtime.running,
         "config_version": runtime.config_version,
         "missing": [issue.to_dict() for issue in runtime.missing],
+        "restart_required": runtime.restart_required,
         "safe_state": runtime.safe_state,
         "power_sensor_silent": runtime.power_sensor_silent,
         "penalty": {
@@ -50,11 +51,7 @@ def status_snapshot(hass: HomeAssistant, runtime: KraftvaktRuntime) -> dict[str,
 
 
 def _priority_rows(hass: HomeAssistant, runtime: KraftvaktRuntime) -> list[dict[str, Any]]:
-    """Return the priority list with each appliance at the entry of its current variant.
-
-    Before the first decision after a start, the appliance itself is the
-    current variant.
-    """
+    """Return the priority list with each appliance at the entry of its current variant."""
     config = runtime.config
     appliances = {appliance.id: appliance for appliance in config.appliances}
     groups = {group.id: group for group in config.charger_groups}

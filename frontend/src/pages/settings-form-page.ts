@@ -41,7 +41,6 @@ export class SettingsFormPage extends ConfigPage {
         .data=${this.formData}
         .schema=${schema}
         .error=${this.formErrors("general")}
-        .disabled=${this.locked}
         .computeLabel=${this.computeLabel}
         .computeHelper=${this.computeHelper}
         .computeError=${(error: string) => error}
@@ -62,7 +61,7 @@ export class SettingsFormPage extends ConfigPage {
     return this.renderPageFooter(
       "",
       html`
-        <ha-button appearance="plain" .disabled=${this.locked || atDefaults} @click=${restore}>
+        <ha-button appearance="plain" .disabled=${atDefaults} @click=${restore}>
           <ha-svg-icon slot="start" .path=${mdiRestore}></ha-svg-icon>
           ${this.localize("config.restore_defaults")}
         </ha-button>

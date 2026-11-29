@@ -174,7 +174,6 @@ export class KraftvaktChargerDialog extends ItemDialog<Charger> {
         .optional=${optional}
         .stateChoices=${field === "charging_power" ? undefined : this.stateChoices(field)}
         .error=${issue ? this.describe(issue) : undefined}
-        .disabled=${this.locked}
         @value-changed=${(event: CustomEvent<{ value: Condition }>) => this.changeDraft({ [field]: event.detail.value })}
       ></kraftvakt-condition-field>
     `;

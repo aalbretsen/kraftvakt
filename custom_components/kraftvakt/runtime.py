@@ -17,7 +17,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util
 
 from .actions import ActionRunner
-from .config_model import Issue, KraftvaktConfig
+from .config_model import Charger, Issue, KraftvaktConfig
 from .config_validation import missing_items
 from .decision_clock import DecisionClock, first_decision_from
 from .decision_input import chargers_without_car, excluded_appliances, excluded_chargers, read_decision_input
@@ -36,6 +36,7 @@ from .repairs import (
 )
 from .report_analysis import ReportAnalysis
 from .settings import Settings
+from .start_state import PreviousRegulation, read_start_state, released_items
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -49,11 +50,6 @@ class ConfigIncompleteError(HomeAssistantError):
     def __init__(self, missing: Sequence[Issue]) -> None:
         super().__init__("The configuration is not complete: " + ", ".join(issue.code for issue in missing))
         self.missing = list(missing)
-
-
-class RegulationRunningError(HomeAssistantError):
-    def __init__(self) -> None:
-        super().__init__("The regulation must be stopped to change the configuration")
 
 
 class KraftvaktRuntime:
@@ -78,7 +74,7 @@ class KraftvaktRuntime:
         self._hass = hass
         self._settings = settings
         config = settings.config
-        self._missing = missing_items(config)
+        self._missing = missing_items(settings.saved_config)
         self._config_version = 0
         self._engine = RegulationEngine(config)
         self._action_lock = action_lock or asyncio.Lock()
@@ -141,7 +137,13 @@ class KraftvaktRuntime:
 
     @property
     def missing(self) -> list[Issue]:
+        """Return what is missing in the saved configuration, which the next start uses."""
         return list(self._missing)
+
+    @property
+    def restart_required(self) -> bool:
+        """Return whether a saved configuration waits for the regulation to start again."""
+        return self._settings.restart_required
 
     @property
     def running(self) -> bool:
@@ -295,16 +297,35 @@ class KraftvaktRuntime:
 
     @callback
     def async_start_regulation(self) -> None:
-        """Start the regulation with everything off, if it does not run.
+        """Start the regulation with the saved configuration, if it does not run.
 
         Raises ConfigIncompleteError if the configuration is not complete.
         """
-        if self._engine.running:
-            return
+        if not self._engine.running:
+            self.async_restart_regulation()
+
+    @callback
+    def async_restart_regulation(self) -> None:
+        """Start the regulation with the saved configuration, keeping the appliances and chargers as they are.
+
+        A restart while the regulation runs keeps them as the regulation had set
+        them, and sends the appliances and chargers that leave it the commands of
+        a stop. Raises ConfigIncompleteError if the configuration is not complete.
+        """
         if self._missing:
             raise ConfigIncompleteError(self._missing)
         self._forget_start_when_started()
-        self._start_regulation(dt_util.utcnow())
+        previous = PreviousRegulation(self.config, self._engine.appliances_on, self._engine.current_variants) if self._engine.running else None
+        if previous is not None:
+            self._execute(self._engine.release(*released_items(previous.config, self._settings.saved_config)))
+        general = self.config.general
+        self._settings.async_use_saved_config()
+        config = self.config
+        self._engine = RegulationEngine(config)
+        self._actions = self._action_runner(config)
+        if config.general != general:
+            self._measurement.async_settings_changed()
+        self._start_regulation(dt_util.utcnow(), previous)
 
     @callback
     def async_stop_regulation(self) -> None:
@@ -317,28 +338,17 @@ class KraftvaktRuntime:
         self._notify_status()
 
     async def async_save_config(self, config: KraftvaktConfig) -> None:
-        """Save a new configuration and use it from the next start.
-
-        The averages go on, also with a new power sensor or window length. Raises
-        RegulationRunningError while the regulation runs.
-        """
-        if self._engine.running:
-            raise RegulationRunningError
-        self._settings.async_use_config(config)
+        """Save a configuration, used from the next start of the regulation, also while it runs."""
+        await self._settings.async_save_config(config)
         self._config_version += 1
         self._missing = missing_items(config)
-        self._engine = RegulationEngine(config)
-        self._actions = self._action_runner(config)
-        self._measurement.async_settings_changed()
         self._notify_status()
-        await self._settings.async_save()
 
     async def async_set_power_limit(self, power_limit_w: int) -> None:
         """Save a new power limit, used from the next decision also while running."""
-        general = self.config.general
-        if power_limit_w == general.power_limit_w:
+        if power_limit_w == self.config.general.power_limit_w:
             return
-        await self._async_change_config(replace(self.config, general=replace(general, power_limit_w=power_limit_w)))
+        await self._async_change_config(lambda config: replace(config, general=replace(config.general, power_limit_w=power_limit_w)))
 
     async def async_set_charge_until_disconnected(self, charger_id: str, charge_until_disconnected: bool) -> None:
         """Save whether the charger may charge until the car is disconnected after its window.
@@ -346,24 +356,22 @@ class KraftvaktRuntime:
         It can be changed while the regulation runs, and applies from the next
         decision without a restart.
         """
-        charger = next(
-            (charger for charger in self.config.chargers if charger.id == charger_id),
-            None,
-        )
+        charger = _charger(self.config, charger_id)
         if charger is None or charger.charge_until_disconnected == charge_until_disconnected:
             return
-        await self._async_change_config(self.config.with_charger(replace(charger, charge_until_disconnected=charge_until_disconnected)))
 
-    async def _async_change_config(self, config: KraftvaktConfig) -> None:
-        """Save a change made by an entity, also while the regulation runs."""
-        if not self._engine.running:
-            await self.async_save_config(config)
-            return
-        self._settings.async_use_config(config)
+        def change(config: KraftvaktConfig) -> KraftvaktConfig:
+            charger = _charger(config, charger_id)
+            return config if charger is None else config.with_charger(replace(charger, charge_until_disconnected=charge_until_disconnected))
+
+        await self._async_change_config(change)
+
+    async def _async_change_config(self, change: Callable[[KraftvaktConfig], KraftvaktConfig]) -> None:
+        """Save a change made by an entity, in the active and the saved configuration, used from the next decision."""
+        await self._settings.async_change_config(change)
         self._config_version += 1
-        self._engine.use_power_limit(config.general.power_limit_w)
+        self._engine.use_power_limit(self.config.general.power_limit_w)
         self._notify_status()
-        await self._settings.async_save()
 
     @callback
     def async_add_window_listener(self, listener: WindowListener) -> CALLBACK_TYPE:
@@ -375,11 +383,12 @@ class KraftvaktRuntime:
         self._status_listeners.append(listener)
         return lambda: self._status_listeners.remove(listener)
 
-    def _start_regulation(self, now: datetime) -> None:
+    def _start_regulation(self, now: datetime, previous: PreviousRegulation | None = None) -> None:
         async_clear_not_started(self._hass)
         async_check_entities(self._hass, self.config)
         self._decisions.restart()
-        commands = self._engine.start(now, excluded_appliances(self._settings))
+        found = read_start_state(self._hass, self._settings, previous)
+        commands = self._engine.start(now, excluded_appliances(self._settings), found)
         self._decision_log.start(now, commands)
         self._execute(commands)
         self._notify_status()
@@ -452,6 +461,10 @@ class KraftvaktRuntime:
     def _notify_status(self) -> None:
         for listener in list(self._status_listeners):
             listener()
+
+
+def _charger(config: KraftvaktConfig, charger_id: str) -> Charger | None:
+    return next((charger for charger in config.chargers if charger.id == charger_id), None)
 
 
 def _rounded(power_w: float | None) -> int | None:

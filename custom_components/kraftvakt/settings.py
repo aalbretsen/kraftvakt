@@ -22,12 +22,18 @@ type SwitchListener = Callable[[], None]
 
 
 class Settings:
-    """The stored configuration and the user's switches, saved together."""
+    """The configuration and the user's switches, saved together.
+
+    The active configuration is the one the regulation and the entities use. A
+    saved configuration is stored at once, and becomes active when the
+    regulation starts.
+    """
 
     def __init__(self, hass: HomeAssistant, storage: KraftvaktStorage, stored: StoredData) -> None:
         self._hass = hass
         self._storage = storage
         self._config = stored.config
+        self._saved_config = stored.config
         self._appliance_switches = appliance_switches_for(stored.config, stored.appliance_switches)
         self._charger_switches = charger_switches_for(stored.config, stored.charger_switches)
         self._armed_overrides: set[str] = set()
@@ -38,8 +44,16 @@ class Settings:
     def config(self) -> KraftvaktConfig:
         return self._config
 
+    @property
+    def saved_config(self) -> KraftvaktConfig:
+        return self._saved_config
+
+    @property
+    def restart_required(self) -> bool:
+        return self._saved_config != self._config
+
     def diagnostics(self) -> dict[str, Any]:
-        """Return the switches, the armed overrides and the chargers charged in their window; the configuration is a section of its own."""
+        """Return the switches, the armed overrides and the chargers charged in their window; the configurations are sections of their own."""
         return {
             "appliance_switches": self._appliance_switches,
             "charger_switches": self._charger_switches,
@@ -99,12 +113,25 @@ class Settings:
         self._apply_charger(charger_id, None, False)
         self._hass.async_create_task(self.async_save(), "kraftvakt save switches")
 
+    async def async_save_config(self, config: KraftvaktConfig) -> None:
+        """Save a configuration, which becomes active when the regulation starts."""
+        self._saved_config = config
+        await self.async_save()
+
+    async def async_change_config(self, change: Callable[[KraftvaktConfig], KraftvaktConfig]) -> None:
+        """Change a setting that applies while the regulation runs, in the active and the saved configuration, and save at once."""
+        self._saved_config = change(self._saved_config)
+        self._config = change(self._config)
+        self._notify()
+        await self.async_save()
+
     @callback
-    def async_use_config(self, config: KraftvaktConfig) -> None:
-        """Use a new configuration and keep the switches of its items; not saved yet.
+    def async_use_saved_config(self) -> None:
+        """Make the saved configuration active, and keep the switches of its items.
 
         An override stays armed only while what ends it is the same.
         """
+        config = self._saved_config
         previous_ends = _override_ends(self._config)
         self._config = config
         self._appliance_switches = appliance_switches_for(config, self._appliance_switches)
@@ -133,7 +160,7 @@ class Settings:
         self._notify()
 
     async def async_save(self) -> None:
-        await self._storage.async_save(StoredData(self._config, self._appliance_switches, self._charger_switches))
+        await self._storage.async_save(StoredData(self._saved_config, self._appliance_switches, self._charger_switches))
 
     def _notify(self) -> None:
         for listener in list(self._listeners):

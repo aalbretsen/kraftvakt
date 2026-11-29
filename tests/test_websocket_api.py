@@ -18,9 +18,7 @@ from pytest_homeassistant_custom_component.common import (
 )
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
-from custom_components.kraftvakt.config_model import KraftvaktConfig
 from custom_components.kraftvakt.const import DOMAIN
-from custom_components.kraftvakt.runtime import RegulationRunningError
 from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
 
 POWER_SENSOR = "sensor.han_power"
@@ -125,6 +123,7 @@ def set_power(hass: HomeAssistant, watt: str) -> None:
         {"type": "kraftvakt/config/get"},
         {"type": "kraftvakt/config/save", "config": {}},
         {"type": "kraftvakt/regulation/set_running", "running": False},
+        {"type": "kraftvakt/regulation/restart"},
         {"type": "kraftvakt/status/subscribe"},
         {"type": "kraftvakt/diagnostics/subscribe"},
     ],
@@ -266,6 +265,7 @@ async def test_config_get_gives_configuration_names_and_missing(
         {"type": "kraftvakt/config/get"},
         {"type": "kraftvakt/config/save", "config": {}},
         {"type": "kraftvakt/regulation/set_running", "running": True},
+        {"type": "kraftvakt/regulation/restart"},
         {"type": "kraftvakt/status/subscribe"},
         {"type": "kraftvakt/diagnostics/subscribe"},
     ],
@@ -305,33 +305,56 @@ def stored_config(hass_storage: dict[str, Any]) -> dict[str, Any]:
     return hass_storage[STORAGE_KEY]["data"]
 
 
-async def test_save_is_refused_while_the_regulation_runs(
+async def test_configuration_saved_while_running_is_used_from_a_restart(
     hass: HomeAssistant,
     entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
     hass_storage: dict[str, Any],
 ) -> None:
-    """The configuration cannot change while the regulation runs."""
-    before = stored_config(hass_storage)
+    """The regulation goes on with the active configuration until the restart, and the panel gets the saved one."""
+    subscriber = await hass_ws_client(hass)
+    commander = await hass_ws_client(hass)
+    assert not (await subscribe_status(subscriber))["restart_required"]
+    runtime = entry.runtime_data
+    changed = config_data()
+    changed["appliances"].append(appliance("c"))
+
+    response = await send(commander, "kraftvakt/config/save", config=changed)
+
+    assert response["result"]["saved"]
+    assert [item["id"] for item in stored_config(hass_storage)["appliances"]] == ["a", "b", "c"]
+    assert [item.id for item in runtime.config.appliances] == ["a", "b"]
+    assert runtime.running
+    status = await next_status(subscriber)
+    assert status["restart_required"]
+    assert row_ids(status) == ["a", "b"]
+    assert [item["id"] for item in (await send(commander, "kraftvakt/config/get"))["result"]["config"]["appliances"]] == ["a", "b", "c"]
+
+    response = await send(commander, "kraftvakt/regulation/restart")
+
+    assert response["result"] == {"running": True}
+    status = await next_status(subscriber)
+    assert not status["restart_required"]
+    assert row_ids(status) == ["a", "b", "c"]
+    assert [item.id for item in runtime.config.appliances] == ["a", "b", "c"]
+
+
+async def test_restart_is_refused_while_the_saved_configuration_is_incomplete(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
     client = await hass_ws_client(hass)
     changed = config_data()
-    changed["general"]["power_limit_w"] = 8.0
+    changed["general"]["power_sensor"] = None
+    await send(client, "kraftvakt/config/save", config=changed)
 
-    response = await send(client, "kraftvakt/config/save", config=changed)
+    response = await send(client, "kraftvakt/regulation/restart")
 
-    assert not response["success"]
-    assert response["error"]["code"] == "regulation_running"
-    assert stored_config(hass_storage) == before
-
-
-async def test_runtime_refuses_a_new_configuration_while_running(hass: HomeAssistant, entry: MockConfigEntry) -> None:
-    """The runtime itself guards the configuration."""
-    runtime = entry.runtime_data
-
-    with pytest.raises(RegulationRunningError):
-        await runtime.async_save_config(KraftvaktConfig())
-
-    assert runtime.config.general.power_sensor == POWER_SENSOR
+    assert response["error"]["code"] == "config_incomplete"
+    assert entry.runtime_data.running
+    assert entry.runtime_data.config.general.power_sensor == POWER_SENSOR
+    assert entry.runtime_data.restart_required
 
 
 @pytest.mark.parametrize(
@@ -606,12 +629,12 @@ async def test_saved_power_sensor_and_window_are_measured(
 ) -> None:
     """The new sensor from now, the new regulation window from the next window."""
     set_power(hass, "1000")
-    await switch_regulation(hass, "turn_off")
     hass.states.async_set("sensor.other", "4", {ATTR_UNIT_OF_MEASUREMENT: "kW"})
     client = await hass_ws_client(hass)
     changed = config_data()
     changed["general"].update(power_sensor="sensor.other", regulation_window_s=30)
     await send(client, "kraftvakt/config/save", config=changed)
+    await send(client, "kraftvakt/regulation/restart")
 
     async def report_other() -> None:
         freezer.tick(WINDOW)
@@ -635,14 +658,17 @@ async def test_saved_chargers_get_their_switches(
     entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    await switch_regulation(hass, "turn_off")
     client = await hass_ws_client(hass)
     changed = config_with_charger(register_device(hass, "switch.charger", "binary_sensor.charger_car", "sensor.charger_power"))
 
     response = await send(client, "kraftvakt/config/save", config=changed)
     await hass.async_block_till_done()
-
     assert response["result"]["missing"] == []
+    assert entity_id(hass, "switch", "charger_c1_excluded") is None
+
+    await send(client, "kraftvakt/regulation/restart")
+    await hass.async_block_till_done()
+
     assert entity_id(hass, "switch", "charger_c1_excluded") is not None
     assert entity_id(hass, "switch", "charger_c1_window_override") is not None
 
@@ -874,6 +900,7 @@ async def test_status_is_sent_at_once_and_at_each_window(
         "running": True,
         "config_version": 0,
         "missing": [],
+        "restart_required": False,
         "safe_state": False,
         "power_sensor_silent": False,
         "penalty": {
@@ -952,13 +979,13 @@ async def test_status_shows_the_variant_and_the_waiting_time(
     await setup_entry(hass)
     client = await hass_ws_client(hass)
     status = await subscribe_status(client)
-    assert [item["id"] for item in appliance_rows(status)] == ["a", "b"]
+    assert [item["id"] for item in appliance_rows(status)] == ["b", "a"]
+    assert appliance_rows(status)[0]["variant"] == "Morning"
 
     await advance(hass, freezer)
     status = await next_status(client)
 
     assert [item["id"] for item in appliance_rows(status)] == ["b", "a"]
-    assert appliance_rows(status)[0]["variant"] == "Morning"
     assert appliance_rows(status)[0]["waiting_since"] == local(started + WINDOW)
     waiting_until = dt_util.parse_datetime(appliance_rows(status)[0]["waiting_until"])
     assert (waiting_until - started - WINDOW).total_seconds() == 75
@@ -993,7 +1020,7 @@ async def test_status_follows_a_saved_configuration_and_a_reload(
     entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """The new configuration shows at once, and the status survives a reload."""
+    """What is missing in the saved configuration shows at once, the configuration itself from the next start, and the status survives a reload."""
     subscriber = await hass_ws_client(hass)
     commander = await hass_ws_client(hass)
     await subscribe_status(subscriber)
@@ -1005,7 +1032,8 @@ async def test_status_follows_a_saved_configuration_and_a_reload(
     await send(commander, "kraftvakt/config/save", config=changed)
     status = await next_status(subscriber)
 
-    assert status["power_limit_w"] == 8000
+    assert status["power_limit_w"] == 10000
+    assert status["restart_required"]
     assert [issue["code"] for issue in status["missing"]] == ["missing_power_sensor"]
 
     changed["general"]["power_sensor"] = POWER_SENSOR
@@ -1217,7 +1245,7 @@ async def test_status_places_charger_groups_among_the_current_variants(
         {
             "id": "v1",
             "label": "Morning",
-            "condition": {"type": "template", "value": "{{ true }}"},
+            "condition": {"type": "entity", "value": "input_boolean.morning"},
         }
     ]
     config["priority"] = [
@@ -1236,6 +1264,7 @@ async def test_status_places_charger_groups_among_the_current_variants(
     status = await subscribe_status(client)
     assert row_ids(status) == ["a", "g1", "b", "g2"]
 
+    hass.states.async_set("input_boolean.morning", "on")
     await advance(hass, freezer)
     status = await next_status(client)
 

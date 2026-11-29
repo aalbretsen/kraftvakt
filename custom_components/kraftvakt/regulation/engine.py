@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
@@ -36,6 +36,7 @@ from .model import (
     RegulationState,
     RepeatsDue,
     SetChargingCurrent,
+    StartState,
     Step,
     StepKey,
     TurnOffAppliance,
@@ -52,8 +53,9 @@ from .waiting import RepeatedActivationCounter, RepeatedTurnOnGrowth, WaitingCur
 class RegulationEngine:
     """Decides which appliances are on, in priority order.
 
-    The engine only knows what it has told the appliances to do. The
-    configuration cannot change while it runs, except the power limit.
+    The engine only knows what it has told the appliances to do, and what a
+    start found them as. The configuration cannot change while it runs, except
+    the power limit; a new configuration gets a new engine.
     """
 
     def __init__(self, config: KraftvaktConfig) -> None:
@@ -163,11 +165,21 @@ class RegulationEngine:
             "state": self._state,
         }
 
-    def start(self, now: datetime, excluded_appliances: frozenset[str] = frozenset()) -> list[Command]:
-        """Start with everything off, except the essential appliances that are not excluded."""
+    def start(self, now: datetime, excluded_appliances: frozenset[str] = frozenset(), found: StartState | None = None) -> list[Command]:
+        """Start with everything off, except the essential appliances that are not excluded, or keep what `found` tells is on."""
         self._running = True
         self._state = self._new_state(started_at=now, excluded_appliances=excluded_appliances)
-        return self._record_commands(self._hold_everything_off(essential_on=True), now)
+        commands = self._hold_everything_off(essential_on=True) if found is None else self._keep(found, now)
+        return self._record_commands(commands, now)
+
+    def release(self, appliance_ids: Collection[str], charger_ids: Collection[str]) -> list[Command]:
+        """Return the commands a stop gives the appliances and chargers, for those that leave the regulation at a restart."""
+        kept_on = self._essential - self._state.excluded_appliances
+        commands = [self._appliance_command(appliance.id, appliance.id in kept_on) for appliance in self._config.appliances if appliance.id in appliance_ids]
+        for charger in self._chargers.values():
+            if charger.id in charger_ids:
+                commands += self._charger_commands(charger, 0)
+        return commands
 
     def stop(self, excluded_appliances: frozenset[str] = frozenset()) -> list[Command]:
         """Stop with everything off, except the essential appliances that are not excluded, so a stop during a penalty does not leave them off."""
@@ -208,11 +220,7 @@ class RegulationEngine:
         for appliance_id, due_at in due.appliances.items():
             if due_at > now:
                 continue
-            variant_id = state.current_variants.get(appliance_id)
-            if appliance_id in state.appliances_on:
-                commands.append(TurnOnAppliance(appliance_id, variant_id))
-            else:
-                commands.append(TurnOffAppliance(appliance_id, variant_id))
+            commands.append(self._appliance_command(appliance_id, appliance_id in state.appliances_on))
         for charger_id, due_at in due.chargers.items():
             if due_at <= now:
                 commands += self._charger_commands(self._chargers[charger_id], self._charging_of(charger_id).ampere_steps_on[charger_id])
@@ -393,39 +401,61 @@ class RegulationEngine:
 
         With `essential_on`, the essential appliances that are not excluded
         are turned on instead. An appliance is turned off as its current
-        variant does it, which before the first decision after a start is as
-        the appliance does it.
+        variant does it.
         """
         state = self._state
         state.appliances_on = set(self._essential - state.excluded_appliances) if essential_on else set()
         state.waiting = None
         state.settling_since = {}
-        commands: list[Command] = []
-        for appliance in self._config.appliances:
-            variant_id = state.current_variants.get(appliance.id)
-            on = appliance.id in state.appliances_on
-            commands.append(TurnOnAppliance(appliance.id, variant_id) if on else TurnOffAppliance(appliance.id, variant_id))
+        commands = [self._appliance_command(appliance.id, appliance.id in state.appliances_on) for appliance in self._config.appliances]
         for charger in self._chargers.values():
             self._charging_of(charger.id).set_ampere_steps_on(charger.id, 0)
             commands += self._charger_commands(charger, 0)
         return commands
 
+    def _appliance_command(self, appliance_id: str, on: bool) -> Command:
+        """Return the command that turns the appliance on or off, as its current variant does it."""
+        variant_id = self._state.current_variants.get(appliance_id)
+        return TurnOnAppliance(appliance_id, variant_id) if on else TurnOffAppliance(appliance_id, variant_id)
+
+    def _keep(self, found: StartState, now: datetime) -> list[Command]:
+        """Keep the appliances found on and the chargers found charging, and send each the command for how it is kept.
+
+        A kept charger gets its minimum current without being activated again,
+        since activating may start a new charging session. It counts as
+        activated a start delay ago, so it is not starting, since its car
+        already draws power.
+        """
+        state = self._state
+        excluded = state.excluded_appliances
+        state.current_variants = {appliance.id: found.current_variants.get(appliance.id) for appliance in self._config.appliances}
+        state.appliances_on = set((found.appliances_on | self._essential) - excluded)
+        state.moved = found.moved - self._essential
+        commands = [self._appliance_command(appliance.id, appliance.id in state.appliances_on) for appliance in self._config.appliances]
+        for charger in self._chargers.values():
+            kept = int(charger.id in found.chargers_kept)
+            self._charging_of(charger.id).set_ampere_steps_on(charger.id, kept, now - timedelta(seconds=charger.start_delay_s))
+            commands += self._charger_commands(charger, kept)
+        return commands
+
     def _place_appliances(self, decision: DecisionInput) -> list[Command]:
-        """Handle the appliances that are excluded, included again or switch variant.
+        """Handle the appliances that are excluded, included again, switch variant or moved at a restart.
 
         An excluded appliance that is on is switched off. An appliance that is
-        on and switches variant stays on, with the turn-on action of the new
-        variant, when the fixed order holds at its new place. Any other
+        on and switches variant, or moved, stays on when the fixed order holds at
+        its new place, with the turn-on action of a new variant. Any other
         appliance at a new place is off afterwards and gets room there, from an
         appliance below it that is switched off anyway at this decision, or else
         by switching off the lowest step that is on below it. A variant switch
         sends the turn-off action of the new variant also when the appliance was
         off, since variants may turn it off in different ways. Before the first
-        decision after a start, the appliance itself is the variant. These
+        decision after a start, the variant is the one the start found, or the
+        appliance itself when the start turned everything off. These
         switch-offs are not limited to one step per decision.
         """
         previous_variants = self._state.current_variants
         previous_excluded = self._state.excluded_appliances
+        moved, self._state.moved = self._state.moved, frozenset()
         self._state.current_variants = {appliance.id: current_variant(appliance, decision.variant_conditions) for appliance in self._config.appliances}
         excluded = decision.excluded_appliances
         self._state.excluded_appliances = excluded
@@ -433,7 +463,7 @@ class RegulationEngine:
         moving = [
             appliance_id
             for appliance_id, variant in self._state.current_variants.items()
-            if appliance_id not in self._essential and (previous_variants.get(appliance_id) != variant or appliance_id in included_again)
+            if appliance_id not in self._essential and (previous_variants.get(appliance_id) != variant or appliance_id in included_again or appliance_id in moved)
         ]
         was_on = self._state.appliances_on & set(moving)
         commands = self._place_essential_appliances()
@@ -443,10 +473,11 @@ class RegulationEngine:
         places = {step.key: place for place, step in enumerate(self._steps())}
         in_new_places = sorted(map(ApplianceStepKey, moving), key=lambda key: places[key])
         for key in in_new_places:
-            if key.appliance_id in was_on and key.appliance_id not in excluded and self._step_above_is_on(key):
-                commands.append(TurnOnAppliance(key.appliance_id, self._state.current_variants[key.appliance_id]))
-                continue
             switched_variant = previous_variants.get(key.appliance_id) != self._state.current_variants[key.appliance_id]
+            if key.appliance_id in was_on and key.appliance_id not in excluded and self._step_above_is_on(key):
+                if switched_variant:
+                    commands.append(TurnOnAppliance(key.appliance_id, self._state.current_variants[key.appliance_id]))
+                continue
             if key.appliance_id in was_on and key not in switched_off:
                 switched_off.append(key)
             if key.appliance_id in was_on or switched_variant:

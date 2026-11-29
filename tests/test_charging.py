@@ -538,8 +538,9 @@ async def test_charger_current_is_repeated_until_the_charger_is_excluded(
     setup_kraftvakt,
 ) -> None:
     config["general"]["command_repeat_interval_min"] = 10
-    set_power(hass, CHARGER_POWER, "4100")
+    set_power(hass, CHARGER_POWER, "0")
     await setup_kraftvakt()
+    set_power(hass, CHARGER_POWER, "4100")
     await advance_windows(hass, freezer, 3)
     assert actions[-1] == "current 8"
     actions.clear()
@@ -640,8 +641,9 @@ async def test_charger_with_a_fault_is_deactivated_until_the_fault_clears(hass: 
 async def test_fault_flag_is_not_read_while_deactivate_on_fault_is_off(hass: HomeAssistant, freezer: FrozenDateTimeFactory, actions, config, setup_kraftvakt) -> None:
     config["charger_groups"][0]["chargers"][0]["fault_flag"] = {"type": "entity", "value": "binary_sensor.charger_error"}
     hass.states.async_set("binary_sensor.charger_error", STATE_ON)
-    set_power(hass, CHARGER_POWER, "4100")
+    set_power(hass, CHARGER_POWER, "0")
     await setup_kraftvakt()
+    set_power(hass, CHARGER_POWER, "4100")
     actions.clear()
 
     await advance(hass, freezer)
@@ -902,8 +904,9 @@ async def test_charger_charges_until_the_car_is_disconnected_when_switched_on(
         "start": "13:00",
         "end": "13:20",
     }
-    set_power(hass, CHARGER_POWER, "4100")
+    set_power(hass, CHARGER_POWER, "0")
     entry = await setup_kraftvakt()
+    set_power(hass, CHARGER_POWER, "4100")
     runtime = entry.runtime_data
     version = runtime.config_version
     actions.clear()
@@ -1123,7 +1126,6 @@ async def test_allowed_sensor_follows_the_configuration_without_reload(
     freezer.move_to("2026-11-07T11:00:00+00:00")
     entry = await setup_kraftvakt()
     runtime = entry.runtime_data
-    runtime.async_stop_regulation()
     data = deepcopy(config)
     data["charger_groups"][0]["chargers"][0]["charging_window"] = {
         "start": "13:00",
@@ -1131,12 +1133,14 @@ async def test_allowed_sensor_follows_the_configuration_without_reload(
     }
 
     await runtime.async_save_config(read_config(data))
+    runtime.async_restart_regulation()
     await hass.async_block_till_done()
     assert allowed_sensor_state(hass, "c1") == STATE_OFF
 
     hass.states.async_set("input_boolean.carport", STATE_OFF)
     data["charger_groups"][0]["chargers"] = [charger_data("c2", "input_boolean.carport")]
     await runtime.async_save_config(read_config(data))
+    runtime.async_restart_regulation()
     await hass.async_block_till_done()
 
     assert allowed_sensor_id(hass, "c1") is None
@@ -1207,9 +1211,12 @@ async def test_charger_switches_follow_the_configuration_without_reload(
     data = deepcopy(config)
     data["charger_groups"][0]["chargers"] = [charger_data("c2", "input_boolean.carport")]
     runtime = entry.runtime_data
-    runtime.async_stop_regulation()
 
     await runtime.async_save_config(read_config(data))
+    await hass.async_block_till_done()
+    assert switch_id(hass, "c1", "excluded") == old_switch
+
+    runtime.async_restart_regulation()
     await hass.async_block_till_done()
 
     assert switch_id(hass, "c1", "excluded") is None
@@ -1271,3 +1278,34 @@ async def test_charge_until_disconnected_of_a_removed_charger_changes_nothing(ha
     await runtime.async_set_charge_until_disconnected("gone", True)
 
     assert runtime.config_version == 0
+
+
+async def test_charger_whose_car_charges_at_the_start_is_kept_at_its_minimum_current(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    config,
+    actions,
+    setup_kraftvakt,
+) -> None:
+    """It is not activated again, so the car goes on charging, and it gets more current as usual."""
+    set_power(hass, CHARGER_POWER, "4100")
+    entry = await setup_kraftvakt()
+
+    assert actions == ["current 6"]
+    assert entry.runtime_data.chargers["c1"].current_a == 6
+    await advance_windows(hass, freezer, 2)
+    assert actions == ["current 6", "current 7", "current 8"]
+
+
+async def test_charger_without_a_car_is_deactivated_at_the_start(
+    hass: HomeAssistant,
+    config,
+    actions,
+    setup_kraftvakt,
+) -> None:
+    set_power(hass, CHARGER_POWER, "4100")
+    hass.states.async_set(CAR_CONNECTED, STATE_OFF)
+
+    await setup_kraftvakt()
+
+    assert actions == ["current 6", f"off {CHARGER}"]

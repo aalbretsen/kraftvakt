@@ -21,6 +21,7 @@ from custom_components.kraftvakt.regulation.model import (
     DecisionInput,
     OverrideChanges,
     SetChargingCurrent,
+    StartState,
     TurnOffAppliance,
     TurnOnAppliance,
 )
@@ -78,6 +79,7 @@ class Scenario:
         start: datetime = START,
         time_zone: tzinfo = UTC,
         excluded: tuple[str, ...] = (),
+        found: StartState | None = None,
     ) -> None:
         self.engine = RegulationEngine(config)
         self.configured_chargers = {charger.id: charger for charger in config.chargers}
@@ -89,7 +91,7 @@ class Scenario:
         self.overrides = OverrideChanges()
         self.charged_in_window: set[str] = set()
         self.one_at_a_time_conditions: dict[str, bool] = {}
-        self.start_commands = self.engine.start(self.now, self.excluded_appliances)
+        self.start_commands = self.engine.start(self.now, self.excluded_appliances, found)
 
     def set_charger(self, charger_id: str, **reading: Any) -> None:
         """Change what is read for the charger from now on."""

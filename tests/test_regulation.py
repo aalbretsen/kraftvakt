@@ -607,12 +607,12 @@ async def test_variant_with_own_actions_is_switched_with_them(
     hass.states.async_set("input_boolean.cool", STATE_ON)
     set_power(hass, "2000")
     await setup_kraftvakt()
-    assert actions == ["off light.a", "off light.b"]
+    assert actions == ["off light.a", "off light.cool"]
     actions.clear()
 
     await advance(hass, freezer)
     await advance(hass, freezer)
-    assert actions == ["off light.cool", "on light.a", "on light.cool"]
+    assert actions == ["on light.a", "on light.cool"]
     actions.clear()
 
     set_power(hass, "9950")
@@ -1116,8 +1116,11 @@ async def test_excluded_switches_follow_the_configuration_without_reload(
         ],
     }
 
-    entry.runtime_data.async_stop_regulation()
     await entry.runtime_data.async_save_config(read_config(data))
+    await hass.async_block_till_done()
+    assert excluded_switch(hass, "b") == old_switch
+
+    entry.runtime_data.async_restart_regulation()
     await hass.async_block_till_done()
 
     assert excluded_switch(hass, "b") is None

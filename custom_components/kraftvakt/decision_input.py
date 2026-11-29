@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from .conditions import charging_evidence, condition_evidence, evaluate_condition, group_variables, item_variables, power_value_w
-from .config_model import Charger
+from .config_model import Charger, KraftvaktConfig
 from .measurement import WindowAverages
 from .regulation.charging import ChargerReading
 from .regulation.model import DecisionInput
@@ -34,14 +34,16 @@ def read_decision_input(
         ],
         power_sensor_valid=averages.sensor_valid,
         power_sensor_lost=power_sensor_lost,
-        variant_conditions={
-            variant.id: evaluate_condition(hass, variant.condition, item_variables(hass, appliance)) for appliance in config.appliances for variant in appliance.variants
-        },
+        variant_conditions=variant_conditions(hass, config),
         one_at_a_time_conditions={group.id: evaluate_condition(hass, condition, group_variables(config)) for group in config.charger_groups for _, condition in group.conditions()},
-        chargers={charger.id: _charger_reading(hass, settings, charger) for charger in config.chargers},
+        chargers={charger.id: charger_reading(hass, settings, charger) for charger in config.chargers},
         excluded_appliances=excluded_appliances(settings),
         time_zone=dt_util.get_default_time_zone(),
     )
+
+
+def variant_conditions(hass: HomeAssistant, config: KraftvaktConfig) -> dict[str, bool]:
+    return {variant.id: evaluate_condition(hass, variant.condition, item_variables(hass, appliance)) for appliance in config.appliances for variant in appliance.variants}
 
 
 def excluded_appliances(settings: Settings) -> frozenset[str]:
@@ -57,7 +59,7 @@ def chargers_without_car(hass: HomeAssistant, settings: Settings) -> frozenset[s
     return frozenset(charger.id for charger in settings.config.chargers if condition_evidence(hass, charger.car_connected, item_variables(hass, charger)) is False)
 
 
-def _charger_reading(hass: HomeAssistant, settings: Settings, charger: Charger) -> ChargerReading:
+def charger_reading(hass: HomeAssistant, settings: Settings, charger: Charger) -> ChargerReading:
     switches = settings.charger_switches(charger.id)
     variables = item_variables(hass, charger)
     car_connected = condition_evidence(hass, charger.car_connected, variables)

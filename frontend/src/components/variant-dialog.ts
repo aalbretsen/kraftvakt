@@ -49,7 +49,7 @@ export class KraftvaktVariantDialog extends ItemDialog<Appliance> {
 
   protected get heading(): string {
     const name = `${this.applianceName} «${this.variant?.label ?? ""}»`;
-    return this.localize(this.locked ? "variant.view_title" : "variant.edit_title", { name });
+    return this.localize("variant.edit_title", { name });
   }
 
   protected renderFields(issues: Issue[]) {
@@ -69,7 +69,6 @@ export class KraftvaktVariantDialog extends ItemDialog<Appliance> {
             .value=${variant.condition}
             .variables=${this.variables}
             .error=${conditionIssue ? this.describe(conditionIssue) : undefined}
-            .disabled=${this.locked}
             @value-changed=${(event: CustomEvent<{ value: Condition }>) => this.changeCondition(event.detail.value)}
           ></kraftvakt-condition-field>
         `,

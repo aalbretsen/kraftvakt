@@ -23,7 +23,7 @@ Advanced) and the diagnostics page. Messages to the backend are in the `kraftvak
 
 ## Structure
 
-`frontend/src/` has the panel element (routing on `hass.route`, the top menu, the draft, the save bar and the lock of the configuration pages), one module per page in `pages/`,
+`frontend/src/` has the panel element (routing on `hass.route`, the top menu, the draft, the save bar and the restart banner), one module per page in `pages/`,
 shared components in `components/`, and modules for the API, translations, navigation, the draft, validation, issue texts, entity names, formatting, the width query,
 the styles the status page shares with its components, and the parts the configuration pages and the dialogs share (`section-styles.ts`).
 The status page holds the regulation card; the power tiles with the meter, and the priority list, are components of their own.
@@ -66,7 +66,8 @@ The section header, the description and the footer note are in `section-styles.t
   as Home Assistant divides a card. An action field draws the same line between how the action is given and what that shows,
   such as the values of a domain action, the entity or the action editor, and a condition field between where its value comes from and the value.
 - A description under a title is secondary text. A footer has a note to the left of its control: the card footer under a divider, and the page footer under the last card.
-- An alert is only for a state or a warning, such as the lock, the warning against manual control or an applied charger profile, never for an explanation.
+- An alert is only for a state or a warning, such as a configuration that waits for a restart, the warning against manual control or an applied charger profile,
+  never for an explanation.
 - Fields are HA's own components with their own labels, helper texts and spacing, also where HA puts the label above one field and inside another.
   The panel's own text under a field, such as under an action or a condition, is indented as HA indents the helper text of a field.
 - Most users read the helper texts, not the README, so the details of a setting are in its helper text, and the README stays general.
@@ -85,14 +86,14 @@ The section header, the description and the footer note are in `section-styles.t
   and Save is disabled while there are errors. Errors from the backend show at the fields until the next save.
 - The panel asks before discarding unsaved changes when going to the status page or the diagnostics page; the browser asks when the page is closed.
   HA sidebar navigation cannot be stopped.
-  The draft is discarded when the regulation starts.
+- The configuration pages show the saved configuration, also while the regulation runs, and the status page and the diagnostics page the active one.
 - The configuration is fetched again at the first status, when the regulation starts or stops, when what is missing changes, and when the config version in the status changes,
-  since entities can change the stored configuration at any time. A draft with unsaved changes is kept while stopped.
-- While the regulation runs, the configuration pages are locked and show a banner with a button to stop the regulation, on one line.
-  Forms and lists are dimmed, add buttons are disabled and dialogs only show the item.
-- The configuration pages extend `ConfigPage`, which holds what they share: the locked look, the card, its footer, the page footer, the item list with its add button,
+  since entities can change the stored configuration at any time. A draft with unsaved changes is kept.
+- While the saved configuration differs from the active one, every page shows a banner above its content that the configuration has changed, with a button on one line:
+  Restart while the regulation runs, which keeps the appliances and EV chargers, and Start while it is stopped.
+- The configuration pages extend `ConfigPage`, which holds what they share: the card, its footer, the page footer, the item list with its add button,
   and the entities other items use.
-  The status page and the lock banner share the start and stop button.
+  The status page and the restart banner share the start and stop button, which is also the restart button.
 - General and Advanced end with Restore defaults (HA's own words) in the page footer, shared in `SettingsFormPage`:
   each page passes the settings it restores, and the defaults come from the capabilities.
   General leaves out the power limit, since it is the tariff step the user has chosen, the power sensor, which has no default,
@@ -134,7 +135,7 @@ The section header, the description and the footer note are in `section-styles.t
 - The draft keeps the entries of the essential appliances above every other entry, each part in its own order,
   so dragging across the border puts the entry back at the border, and an appliance made essential goes to the bottom of the essential ones.
   Their rows have a light golden background, the same as on the status page, defined once on the panel's `:host`.
-- The appliance dialog lists the variants by label, with drag and edit, and Add variant. In view mode the group is left out when there are no variants.
+- The appliance dialog lists the variants by label, with drag and edit, and Add variant.
   What else is wrong in a variant is shown under its label. What is missing, such as the expression of a new variant, is not:
   it is set in the variant dialog, and the priority list shows it, so here it would look like a fault to fix in this dialog.
   A variant's edit button, and its row in the priority list, open the variant dialog: the expression and one switch per action to override it, both off by default.

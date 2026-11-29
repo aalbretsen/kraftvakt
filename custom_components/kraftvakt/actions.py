@@ -9,6 +9,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final
 
+from homeassistant.const import STATE_OFF
 from homeassistant.core import Context, HomeAssistant, split_entity_id, valid_entity_id
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script, async_validate_actions_config
@@ -28,6 +29,7 @@ from .config_model import (
 from .const import DOMAIN
 from .domain_actions import (
     domain_action_issues,
+    domain_action_state,
     domain_action_steps,
     domain_actions_for,
     has_temperature_sources,
@@ -78,6 +80,21 @@ DEFAULT_ACTIONS: Final[Mapping[ActionKind, DefaultAction]] = {
     ActionKind.TURN_OFF: DefaultAction(_ON_OFF_DOMAINS, "turn_off"),
     ActionKind.SET_CURRENT: DefaultAction(("number", "input_number"), "set_value", {"value": "{{ current }}"}),
 }
+
+
+def action_leaves_state(action: ActionConfig | None, kind: ActionKind, state: str) -> bool | None:
+    """Return whether the action leaves its entity in the state, None when that cannot be told.
+
+    A default action turns the entity off or on, whatever state on is, and a
+    domain action that sets the state, as the HVAC mode of a thermostat, leaves
+    that state. What a custom action does is not known.
+    """
+    if action is None or action.mode is ActionMode.CUSTOM:
+        return None
+    if action.mode is ActionMode.DEFAULT:
+        return (state == STATE_OFF) == (kind is ActionKind.TURN_OFF)
+    expected = domain_action_state(action)
+    return None if expected is None else state == expected
 
 
 def default_action_steps(kind: ActionKind, entity_id: str) -> list[dict[str, Any]]:

@@ -49,8 +49,7 @@ function renderContent(content: unknown) {
  *
  * The dialog edits a copy of the item. «OK» fires `item-changed` with the
  * item, and «Delete» fires `item-deleted` with its id. Both only change the
- * draft. `closed` is fired when the dialog has closed. While the
- * configuration is locked, the dialog only shows the item.
+ * draft. `closed` is fired when the dialog has closed.
  */
 export abstract class ItemDialog<T extends Item> extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
@@ -67,8 +66,6 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
   @property({ attribute: false }) usedEntities: string[] = [];
 
   @property({ attribute: false }) saveErrors: Issue[] = [];
-
-  @property({ type: Boolean }) locked = false;
 
   @state() protected open = true;
 
@@ -184,7 +181,6 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
         .variables=${[...extraVariables, ...Object.keys(this.variables)]}
         .error=${issue ? this.describe(issue) : undefined}
         .parameterErrors=${parameterErrors}
-        .disabled=${this.locked}
         @value-changed=${(event: CustomEvent<{ value: ActionConfig | null }>) => changed(event.detail.value)}
       ></kraftvakt-action-field>
     `;
@@ -202,7 +198,6 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
           "",
           this.describe,
         )}
-        .disabled=${this.locked}
         .computeLabel=${(field: { name: string }) => this.label(field.name)}
         .computeHelper=${(field: { name: string }) => this.helper(field.name)}
         @value-changed=${(event: CustomEvent<{ value: Record<string, unknown> }>) => {
@@ -252,7 +247,7 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
       ? html`
           <ha-switch
             .checked=${toggle.checked}
-            .disabled=${this.locked || toggle.disabled === true}
+            .disabled=${toggle.disabled === true}
             aria-label=${group.title}
             @change=${(event: Event) => toggle.changed((event.target as HTMLInputElement).checked)}
           ></ha-switch>
@@ -273,9 +268,6 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
   protected describe = (issue: Issue): string => fieldErrorText(issue, this.localize, this.capabilities, this.hass.language);
 
   private renderButtons(hasErrors: boolean) {
-    if (this.locked) {
-      return html`<ha-button @click=${this.close}>${this.localize("dialog.close")}</ha-button>`;
-    }
     return html`
       ${this.isNew ? nothing : html`<ha-button variant="danger" appearance="plain" @click=${this.delete}>${this.deleteText}</ha-button>`}
       <span class="spacer"></span>
@@ -289,9 +281,6 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
   }
 
   protected get heading(): string {
-    if (this.locked) {
-      return this.localize(`${this.texts}.view_title`);
-    }
     return this.localize(this.isNew ? `${this.texts}.add_title` : `${this.texts}.edit_title`);
   }
 
