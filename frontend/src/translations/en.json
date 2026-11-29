@@ -190,9 +190,8 @@
     "leave": "Discard changes"
   },
   "restart": {
-    "title": "Saved changes are not in use yet",
-    "text_running": "Restart the regulation to use them. Unlike a stop, a restart keeps the appliances on or off as they are. Removed appliances and EV chargers are turned off, and an EV charger that charges goes down to its minimum current.",
-    "text_stopped": "Start the regulation to use them."
+    "text_running": "Restart the regulation for the changes to take effect.",
+    "text_stopped": "The changes take effect when the regulation starts."
   },
   "warning": {
     "appliances_title": "Do not turn regulated appliances on or off outside Kraftvakt",

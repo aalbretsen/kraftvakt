@@ -190,9 +190,8 @@
     "leave": "Forkast endringene"
   },
   "restart": {
-    "title": "Lagrede endringer er ikke tatt i bruk ennå",
-    "text_running": "Start reguleringen på nytt for å ta dem i bruk. Apparatene blir stående på eller av som de er, i motsetning til ved stopp. Apparater og elbilladere som er fjernet, slås av, og en elbillader som lader, går ned til minste ladestrøm.",
-    "text_stopped": "Start reguleringen for å ta dem i bruk."
+    "text_running": "Start reguleringen på nytt for at endringene skal tre i kraft.",
+    "text_stopped": "Endringene trer i kraft når reguleringen starter."
   },
   "warning": {
     "appliances_title": "Ikke slå regulerte apparater av eller på selv",
