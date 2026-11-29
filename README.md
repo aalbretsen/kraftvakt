@@ -58,10 +58,10 @@ The helper texts in the panel tell what each setting does.
 ## Good to know
 
 - Do not turn regulated appliances on or off outside Kraftvakt: it disturbs the regulation, and Kraftvakt sets them back.
-  Turn on **‹appliance› excluded from regulation** to control one yourself.
+  Turn on **‹appliance› excluded from regulation** to control one yourself. It is turned off then, and again at every start and stop of the regulation.
 - You can change the configuration while the regulation runs. Press **Restart regulation** in the panel for the changes to take effect.
 - Kraftvakt never hands an appliance back. When it is excluded, or the regulation is stopped, it stays as Kraftvakt last set it, often off.
-  Turn the water heater on again yourself, or it stays cold. One removed from the configuration is turned off at the restart.
+  Turn the water heater on again yourself, or it stays cold. At the restart, one removed from the configuration is turned off, or on if it was essential.
 - Prefer devices with local control for appliances that use a lot of power. A device controlled through a cloud service may react late, or not at all while the service is down.
 - A HAN reader on a radio network, such as Zigbee, often reports only when the power changes. Kraftvakt handles it,
   but the regulation is steadier when the maximum report interval of the reader is set to 10 seconds or less.
@@ -113,7 +113,7 @@ The helper texts in the panel tell what each setting does.
   An appliance that is on stays on at its new place when the nearest appliance or EV charger above it that takes part is on, and gets the turn-on action of the new variant.
   Otherwise it is turned off, and comes on again in its turn.
 - **Essential appliance:** kept on also in the safe state and while the regulation is stopped, and turned off only during a penalty. It is at the top of the list, without variants.
-- **Excluded appliance:** turned off, and gets no commands until it is included again.
+- **Excluded appliance:** turned off, also at every start and stop, and gets no other commands until it is included again.
 - **Penalty:** a safety valve that should never be needed. If the tariff average goes above the power limit plus the penalty threshold,
   everything is kept off until the overconsumption since the tariff average went above the power limit is paid back.
 - **Safe state:** while the power sensor gives no valid value, everything but the essential appliances is kept off. A single missing value is tolerated,
@@ -137,14 +137,14 @@ If the stored configuration (`.storage/kraftvakt.config`) cannot be read, Kraftv
 A start keeps the appliances as it finds them. An appliance is read from its entity where its actions tell what on looks like:
 a switch, light or fan that is on, a thermostat or water heater that is not off, or a thermostat in the HVAC mode its turn-on action sets.
 Any other, such as one with custom actions or a thermostat controlled by its temperature, is on when an appliance below it is on, and else as the one above it.
-An EV charger whose car charges keeps charging at its minimum current, and the others are deactivated. The essential appliances are turned on.
+An EV charger whose car charges keeps charging at its minimum current, and the others are deactivated. The essential appliances are turned on, and the excluded ones off.
 After a penalty or the safe state, the regulation starts with everything off, and turns them on one by one in priority order.
 
 The **Regulation** switch, and the button on the status page, stop and start the regulation. A stop turns everything off except the essential appliances.
 The switch has no stored state, so the regulation runs again after a restart of Home Assistant.
 
 A configuration saved while the regulation is stopped takes effect at once. One saved while it runs takes effect when you press **Restart regulation** in the panel.
-A restart keeps the appliances on or off as the regulation had set them, turns off removed appliances and EV chargers,
+A restart keeps the appliances on or off as the regulation had set them, turns off removed appliances and EV chargers, but turns on a removed essential appliance,
 and sets an EV charger that charges to its minimum current. An appliance that moved in the priority list is handled as when a variant moves it.
 
 ### Cloud-controlled devices

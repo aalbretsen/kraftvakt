@@ -409,6 +409,7 @@ the others have entity category diagnostic.
 - Excluded switch (per appliance, default off): while on, the appliance is never turned on.
   It keeps its place in the priority list, and the regulation passes it as if it was not there. Not for charger groups; chargers have their own switch.
 - Read at each decision. An excluded appliance that is on is switched off.
+  Every start, also a restart, and every stop turn it off again, also when the user has turned it on by hand.
 - An appliance included again is handled like an appliance that switches variant: if its place is above a step that is on, the lowest step below it
   that may be switched off for room is switched off to give room,
   and its waiting time and repeated turn-on counter are reset. An excluded appliance that switches variant gives no room.
