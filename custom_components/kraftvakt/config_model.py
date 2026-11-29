@@ -33,7 +33,7 @@ class Range:
 
 POWER_LIMIT_MAX_W: Final = 50_000
 POWER_LIMIT_W = Range(1000, POWER_LIMIT_MAX_W, 1)
-CHARGING_CURRENT_A = Range(1, None, 1)
+CHARGING_CURRENT_A = Range(1, 63, 1)
 
 SETTING_RANGES: Final[Mapping[str, Mapping[str, Range]]] = {
     "general": {
@@ -56,7 +56,7 @@ SETTING_RANGES: Final[Mapping[str, Mapping[str, Range]]] = {
     "chargers": {
         "min_current_a": CHARGING_CURRENT_A,
         "max_current_a": CHARGING_CURRENT_A,
-        "min_current_power_w": Range(1000, 5000, 1),
+        "min_current_power_w": Range(1000, 6000, 1),
         "start_delay_s": Range(0, 900, 1),
     },
 }
@@ -498,8 +498,8 @@ class GeneralConfig:
     charger_waiting_factor: int = 2
     penalty_threshold_w: int = 100
     command_repeat_interval_min: int = 30
-    action_timeout_s: int = 60
-    power_sensor_timeout_s: int = 300
+    action_timeout_s: int = 30
+    power_sensor_timeout_s: int = 120
 
     def to_dict(self) -> dict[str, Any]:
         return _fields_to_dict(self)

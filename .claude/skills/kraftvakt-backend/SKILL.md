@@ -138,7 +138,7 @@ An invalid configuration is not saved:
   A missing entry of an essential appliance is added after the last essential entry, the others at the bottom.
 - Charger ids are unique across all groups.
 - The entity that identifies an appliance or charger is unique in the whole configuration. Sensors, conditions and actions may reuse entities.
-- `1 ≤ min ≤ max` current, whole amperes. Charging window start ≠ end, whole minutes.
+- `1 ≤ min ≤ max ≤ 63` current, whole amperes. Charging window start ≠ end, whole minutes.
 - Settings are checked against the setting ranges in `config_model.py`.
 - Custom actions are checked with HA's script schema, templates for syntax.
   Whether a default action exists for the entity's domain is checked separately in `actions.py`, outside parsing; type errors must be fixed before that check can run.

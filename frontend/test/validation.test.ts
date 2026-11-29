@@ -134,8 +134,9 @@ describe("settings", () => {
     ]);
   });
 
-  it("of a charger have no upper limit for the current, but min must not be above max", () => {
-    expect(chargerErrors(charger("garage", { max_current_a: 80, min_current_a: 6 }))).toEqual([]);
+  it("of a charger keep the current within its range, and min must not be above max", () => {
+    expect(chargerErrors(charger("garage", { max_current_a: 63, min_current_a: 6 }))).toEqual([]);
+    expect(chargerErrors(charger("garage", { max_current_a: 64 }))).toEqual([{ code: "out_of_range", section: "chargers", target: "garage", field: "max_current_a" }]);
     expect(chargerErrors(charger("garage", { min_current_a: 20 }))).toEqual([{ code: "min_current_above_max", section: "chargers", target: "garage", field: "min_current_a" }]);
   });
 });

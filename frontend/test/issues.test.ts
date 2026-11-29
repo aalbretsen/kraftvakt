@@ -58,7 +58,7 @@ describe("the error at a field", () => {
 
   it("gives the range from the capabilities", () => {
     expect(text({ code: "out_of_range", section: "general", field: "power_limit_w" })).toBe(localize("errors.out_of_range", { min: "1,000", max: "50,000" }));
-    expect(text({ code: "out_of_range", section: "chargers", target: "c", field: "max_current_a" })).toBe(localize("errors.at_least", { min: "1" }));
+    expect(text({ code: "out_of_range", section: "appliances", target: "a", field: "power_reserve_w" })).toBe(localize("errors.at_least", { min: "0" }));
     expect(text({ code: "invalid_resolution", section: "general", field: "wait_curve_steepness" })).toBe(localize("errors.invalid_resolution", { resolution: "0.5" }));
   });
 

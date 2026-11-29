@@ -194,7 +194,7 @@ async def test_capabilities_give_default_actions_limits_and_defaults(hass: HomeA
     }
     assert result["limits"]["general"]["regulation_window_s"] == {"min": 10, "max": 60, "resolution": 10}
     assert result["limits"]["appliances"]["power_reserve_w"]["max"] is None
-    assert result["limits"]["chargers"]["min_current_power_w"]["max"] == 5000
+    assert result["limits"]["chargers"]["min_current_power_w"]["max"] == 6000
     assert result["defaults"] == {
         "general": {
             "power_sensor": None,
@@ -210,8 +210,8 @@ async def test_capabilities_give_default_actions_limits_and_defaults(hass: HomeA
             "charger_waiting_factor": 2,
             "penalty_threshold_w": 100,
             "command_repeat_interval_min": 30,
-            "action_timeout_s": 60,
-            "power_sensor_timeout_s": 300,
+            "action_timeout_s": 30,
+            "power_sensor_timeout_s": 120,
         },
         "appliances": {"power_reserve_w": None},
         "charger_groups": {"one_at_a_time": False, "dynamic_order": False},
@@ -571,7 +571,9 @@ async def test_new_configuration_is_used_from_the_next_start(
     assert lights == ["off light.c", "off light.a", "on light.c", "on light.a"]
 
 
-def analysis(updates: int, interval_s: float | None = None, *, steady: bool = True, shortest_s: float | None = None, longest_s: float | None = None) -> dict[str, Any]:
+def analysis(
+    updates: int, interval_s: float | None = None, *, steady: bool = True, shortest_s: float | None = None, longest_s: float | None = None, timeout_s: int = 120
+) -> dict[str, Any]:
     return {
         "updates": updates,
         "update_interval_s": interval_s,
@@ -579,7 +581,7 @@ def analysis(updates: int, interval_s: float | None = None, *, steady: bool = Tr
         "shortest_s": shortest_s if shortest_s is not None else interval_s,
         "longest_silence_s": longest_s if longest_s is not None else interval_s,
         "lost_updates": 0,
-        "suggested_timeout_s": 300,
+        "suggested_timeout_s": timeout_s,
     }
 
 
@@ -635,7 +637,7 @@ async def test_the_power_sensor_kraftvakt_follows_is_analysed_from_its_updates(
 
     result = await send(client, "kraftvakt/power_sensor/analysis", entity_id=POWER_SENSOR)
 
-    assert result["result"] == analysis(5, WINDOW.total_seconds())
+    assert result["result"] == analysis(5, WINDOW.total_seconds(), timeout_s=300)
 
 
 async def test_saved_power_sensor_and_window_are_measured(

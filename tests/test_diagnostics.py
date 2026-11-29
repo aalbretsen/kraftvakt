@@ -166,7 +166,7 @@ async def test_the_diagnostics_hold_the_state_of_a_running_regulation(hass: Home
     }
     assert len(measurement["recent_windows"]) == 2
     assert measurement["window_closes"] == {"by_update": 2, "by_clock": 0}
-    assert measurement["reported_silence"] is None
+    assert measurement["reported_silence"] == WINDOW.total_seconds()
     assert measurement["averager"] == {
         "window_start": local(now),
         "update_interval": None,

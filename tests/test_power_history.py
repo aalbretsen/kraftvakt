@@ -103,4 +103,4 @@ async def test_update_interval_comes_from_the_recorded_changes(
     await client.send_json_auto_id({"type": "kraftvakt/power_sensor/analysis", "entity_id": POWER_SENSOR})
 
     result = (await client.receive_json())["result"]
-    assert (result["update_interval_s"], result["steady"], result["suggested_timeout_s"]) == (2.5, True, 300)
+    assert (result["update_interval_s"], result["steady"], result["suggested_timeout_s"]) == (2.5, True, 120)

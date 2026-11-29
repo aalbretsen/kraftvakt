@@ -245,17 +245,17 @@
     "chargers": {
       "min_current_a": {
         "min": 1,
-        "max": null,
+        "max": 63,
         "resolution": 1
       },
       "max_current_a": {
         "min": 1,
-        "max": null,
+        "max": 63,
         "resolution": 1
       },
       "min_current_power_w": {
         "min": 1000,
-        "max": 5000,
+        "max": 6000,
         "resolution": 1
       },
       "start_delay_s": {
@@ -280,8 +280,8 @@
       "charger_waiting_factor": 2,
       "penalty_threshold_w": 100,
       "command_repeat_interval_min": 30,
-      "action_timeout_s": 60,
-      "power_sensor_timeout_s": 300
+      "action_timeout_s": 30,
+      "power_sensor_timeout_s": 120
     },
     "appliances": {
       "power_reserve_w": null

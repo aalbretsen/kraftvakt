@@ -64,13 +64,13 @@ def test_without_intervals_nothing_is_known_of_the_silence() -> None:
 
 @pytest.mark.parametrize(
     ("longest_silence_s", "expected"),
-    [(None, 300), (10, 300), (61, 360), (125, 660), (800, 3600)],
+    [(None, 120), (10, 120), (25, 180), (61, 360), (125, 660), (800, 3600)],
 )
 def test_suggested_timeout_is_five_longest_silences_in_whole_minutes(longest_silence_s: float | None, expected: int) -> None:
     silence = None if longest_silence_s is None else timedelta(seconds=longest_silence_s)
     analysis = ReportAnalysis(10, timedelta(seconds=2.5), False, timedelta(seconds=2.5), silence, 0)
 
-    assert suggested_timeout_s(analysis, 300, 3600) == expected
+    assert suggested_timeout_s(analysis, 120, 3600) == expected
 
 
 def test_the_report_log_keeps_the_last_hour() -> None:
