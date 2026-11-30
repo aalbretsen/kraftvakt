@@ -698,7 +698,7 @@ class RegulationEngine:
             average_after_w = average_w + _held_reserves_w(steps, group_places[0]) - freed_w
             if not self._may_turn_on(step, average_after_w):
                 continue
-            repeat = self._state.activations.upcoming_repeat(queued[0], now)
+            repeat = self._state.activations.upcoming_repeat(queued[0], self._waiting_since(key, now))
             if repeat and not self._waited(step, repeat, now, average_after_w):
                 return []
             self._state.waiting = None
@@ -736,11 +736,12 @@ class RegulationEngine:
         """
         step = steps[place]
         key = step.key
+        since = self._waiting_since(key, now)
         if isinstance(key, AmpereStepKey):
-            repeat = self._state.activations.upcoming_repeat(key.charger_id, now)
+            repeat = self._state.activations.upcoming_repeat(key.charger_id, since)
             waits = key.index == 0 and bool(repeat)
         else:
-            repeat = self._state.repeats.upcoming_repeat(key, now)
+            repeat = self._state.repeats.upcoming_repeat(key, since)
             waits = (step.power_reserve_w is None or bool(repeat)) and not _steps_on_below(steps, place)
         if not waits:
             self._state.waiting = None
@@ -756,8 +757,7 @@ class RegulationEngine:
         by how close it would bring the average to the limit.
         """
         is_ampere_step = isinstance(step.key, AmpereStepKey)
-        waiting = self._state.waiting
-        started_at = waiting.started_at if waiting is not None and waiting.key == step.key else now
+        started_at = self._waiting_since(step.key, now)
         general = self._config.general
         required = waiting_time(
             average_w + (step.power_reserve_w or 0),
@@ -769,6 +769,16 @@ class RegulationEngine:
         )
         self._state.waiting = Waiting(step.key, started_at, started_at + required)
         return now - started_at >= required
+
+    def _waiting_since(self, key: StepKey, now: datetime) -> datetime:
+        """Return when the step started waiting, or now when it does not wait.
+
+        A step that waits keeps the count of turn-ons again it had then, so it
+        waits its whole waiting time also when it has been off for longer than
+        the cap before the waiting ends.
+        """
+        waiting = self._state.waiting
+        return waiting.started_at if waiting is not None and waiting.key == key else now
 
     def _forget_waiting(self, key: StepKey) -> None:
         if self._state.waiting is not None and self._state.waiting.key == key:

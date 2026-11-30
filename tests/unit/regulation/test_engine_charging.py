@@ -172,6 +172,27 @@ def test_charger_is_one_unit_for_the_growth_on_repeated_turn_on() -> None:
     assert scenario.decide_many(5000, 11) == [[]] * 10 + [activate("c")]
 
 
+def test_charger_waiting_the_longest_waiting_time_waits_it_all() -> None:
+    """With 30 s at the limit and one increment of a whole waiting time, a charger waits 15 s by the curve, then 60 s, then the cap of 120 s.
+
+    At the cap it has been off for longer than 120 s before its waiting ends, and still waits it all,
+    and its count starts again when it is activated.
+    """
+    scenario = Scenario(make_config(chargers=(charger("c", max_a=6, min_current_power_w=2000),), wait_at_limit_s=30, appliance_repeat=(1.0, 1)))
+    scenario.draw("c")
+    assert scenario.decide(7000) == activate("c")
+    for _ in range(2):
+        assert scenario.decide(ABOVE_LIMIT) == deactivate("c")
+        assert scenario.decide_many(5000, 2) == [[], activate("c")]
+    assert scenario.decide(ABOVE_LIMIT) == deactivate("c")
+    assert scenario.decide(5000) == []
+
+    assert scenario.decide(5000, after=timedelta(seconds=90)) == []
+    assert scenario.decide(5000, after=timedelta(seconds=30)) == activate("c")
+    assert scenario.decide(ABOVE_LIMIT) == deactivate("c")
+    assert scenario.decide_many(5000, 2) == [[], activate("c")]
+
+
 def test_charger_activated_again_waits_also_with_a_step_on_below() -> None:
     """The waiting protects the relays of the charger and the car, so x on below does not let c go on again at once after a short fault.
 
@@ -256,9 +277,8 @@ def test_charger_deactivated_longer_ago_than_the_longest_waiting_time_is_activat
     scenario.draw("c")
     assert scenario.decide(7000) == activate("c")
     assert scenario.decide(ABOVE_LIMIT) == deactivate("c")
-    assert scenario.decide_many(10_000, 29) == [[]] * 29
+    assert scenario.decide_many(10_000, 30) == [[]] * 30
 
-    assert scenario.decide(7000) == []
     assert scenario.decide(7000) == activate("c")
 
 

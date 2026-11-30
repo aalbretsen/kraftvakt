@@ -267,7 +267,8 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
     and the cap is the waiting time at the limit plus a number of steps, 1–9, default 0.5 and 4.
     With waiting time 0 at the limit, the step and the cap are 0, so the waiting time does not grow. Any command for another step, also forced ones, resets the counter.
   It is also forgotten when the step has stayed on or off for longer than the cap, so it is turned on as the first time.
-  So one that has waited the cap has been off for longer, and its count starts again.
+  A step that waits, also the first ampere step of a charger, keeps the count it had when its waiting started, and waits the whole waiting time.
+  So one that has waited the cap has been off for longer, and its count starts again when it is turned on.
   Why: a step that stayed as it was for longer than the longest it can wait was not switched on and off.
 - A charger is one unit for repeated turn-on, with a counter of its own: activated after it has been deactivated, it is turned on again,
   whatever was switched in between, its own ampere steps above the first included.

@@ -69,6 +69,22 @@ def test_switching_another_appliance_resets_the_increase() -> None:
     assert cycle(scenario, "b") == 5
 
 
+def test_appliance_waiting_the_longest_waiting_time_waits_it_all() -> None:
+    """It has been off for longer than the 15 minutes one decision before its waiting of 15 minutes ends, and still waits them all.
+
+    Its count starts again when it is turned on.
+    """
+    scenario = Scenario(make_config("a"))
+    scenario.turn_on("a")
+    assert [cycle(scenario, "a") for _ in range(5)] == [0, 5, 8, 10, 13]
+    assert scenario.decide(ABOVE_LIMIT) == off("a")
+    assert scenario.decide(NO_LOAD) == []
+
+    assert scenario.decide(NO_LOAD, after=timedelta(minutes=14, seconds=30)) == []
+    assert scenario.decide(NO_LOAD, after=timedelta(seconds=30)) == on("a")
+    assert cycle(scenario, "a") == 0
+
+
 def test_appliance_on_for_longer_than_the_longest_waiting_time_is_turned_on_as_the_first_time() -> None:
     """The longest waiting time is 15 minutes, 5 minutes at the limit and 4 steps of 2.5 minutes."""
     scenario = Scenario(make_config("a"))
