@@ -322,7 +322,7 @@ function e(e,t,r,i){var a,n=arguments.length,s=n<3?t:null===i?i=Object.getOwnPro
       <table class="curve-table">
         <tr>
           <th>${this.localize("advanced.turn_on_in_a_row")}</th>
-          ${s.map(e=>Q`<td>${e}${e===s.length?"+":""}</td>`)}
+          ${s.map(e=>Q`<td>${e}</td>`)}
         </tr>
         <tr>
           <th>${this.localize("advanced.waiting_minutes")}</th>

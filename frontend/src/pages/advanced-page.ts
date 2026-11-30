@@ -117,8 +117,8 @@ export class KraftvaktAdvancedPage extends SettingsFormPage {
 
   /**
    * The waiting time for each turn-on of the same slot in a row. The first two
-   * follow the curve, shown at the pivot point. The last column holds for every
-   * turn-on after it.
+   * follow the curve, shown at the pivot point. After the last column, the cap,
+   * the slot has been off for longer than the cap, so the count starts again.
    */
   private renderRepeatedTurnOnTable(factor: number, steps: number) {
     const general = this.config.general;
@@ -137,7 +137,7 @@ export class KraftvaktAdvancedPage extends SettingsFormPage {
       <table class="curve-table">
         <tr>
           <th>${this.localize("advanced.turn_on_in_a_row")}</th>
-          ${turnOns.map((turnOn) => html`<td>${turnOn}${turnOn === turnOns.length ? "+" : ""}</td>`)}
+          ${turnOns.map((turnOn) => html`<td>${turnOn}</td>`)}
         </tr>
         <tr>
           <th>${this.localize("advanced.waiting_minutes")}</th>
