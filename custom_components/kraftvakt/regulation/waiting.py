@@ -96,31 +96,38 @@ class RepeatedTurnOnCounter:
     """Counts how many times the same step is turned on again.
 
     Every command the regulation sends for another step, forced or not, ends
-    the count.
+    the count, and so does the step staying on or off for longer than
+    `forgotten_after`, the longest an appliance can wait.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, forgotten_after: timedelta) -> None:
+        self._forgotten_after = forgotten_after
         self._last_key: Hashable | None = None
         self._repeats = 0
+        self._changed_at: datetime | None = None
 
-    def record(self, key: Hashable, turned_on: bool) -> None:
-        if key != self._last_key:
+    def record(self, key: Hashable, turned_on: bool, now: datetime) -> None:
+        if key != self._last_key or self._forgotten(now):
             self._last_key = key
             self._repeats = 0
         elif turned_on:
             self._repeats += 1
+        self._changed_at = now
 
-    def upcoming_repeat(self, key: Hashable) -> int:
+    def upcoming_repeat(self, key: Hashable, now: datetime) -> int:
         """Return the count the step gets if it is turned on next, 0 if not again."""
-        return self._repeats + 1 if key == self._last_key else 0
+        return self._repeats + 1 if key == self._last_key and not self._forgotten(now) else 0
 
     def reset(self, key: Hashable) -> None:
         if key == self._last_key:
             self._last_key = None
             self._repeats = 0
 
+    def _forgotten(self, now: datetime) -> bool:
+        return self._changed_at is not None and now - self._changed_at > self._forgotten_after
+
     def diagnostics(self) -> dict[str, Any]:
-        return {"last_key": self._last_key, "repeats": self._repeats}
+        return {"forgotten_after": self._forgotten_after, "last_key": self._last_key, "repeats": self._repeats, "changed_at": self._changed_at}
 
 
 @dataclass(frozen=True, slots=True)

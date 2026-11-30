@@ -124,7 +124,7 @@ async def test_the_diagnostics_hold_the_state_of_a_running_regulation(hass: Home
     assert state["waiting"] is None
     assert state["power_to_free"] is None
     assert state["settling_since"] == {"ApplianceStepKey(appliance_id='a')": local(now - WINDOW), "AmpereStepKey(charger_id='c', index=0)": local(now)}
-    assert state["repeats"] == {"last_key": {"charger_id": "c", "index": 0}, "repeats": 0}
+    assert state["repeats"] == {"forgotten_after": 0, "last_key": {"charger_id": "c", "index": 0}, "repeats": 0, "changed_at": local(now)}
     assert state["activations"] == {"forgotten_after": 0, "chargers": {"c": {"repeats": 0, "activated": True, "changed_at": local(now)}}}
     assert state["penalty"] == {"overconsuming": False, "overconsumption_wh": 0, "active": False, "recovery_started": False}
     assert not state["safe_state"]

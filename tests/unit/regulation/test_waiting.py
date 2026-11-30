@@ -102,53 +102,70 @@ def test_growth_from_the_waiting_time_at_the_limit(wait_at_limit_s: int, factor:
     assert growth == RepeatedTurnOnGrowth(increment=timedelta(seconds=increment_s), cap=timedelta(seconds=cap_s))
 
 
-def test_counter_counts_slot_turned_on_again() -> None:
-    counter = RepeatedTurnOnCounter()
+T0 = datetime(2026, 11, 22, 12, 0, tzinfo=UTC)
+HALF_AN_HOUR = timedelta(minutes=30)
+FIFTEEN_MINUTES = timedelta(minutes=15)
 
-    assert counter.upcoming_repeat("a") == 0
-    counter.record("a", turned_on=True)
-    assert counter.upcoming_repeat("a") == 1
-    counter.record("a", turned_on=False)
-    assert counter.upcoming_repeat("a") == 1
-    counter.record("a", turned_on=True)
-    counter.record("a", turned_on=False)
-    assert counter.upcoming_repeat("a") == 2
+
+def test_counter_counts_slot_turned_on_again() -> None:
+    counter = RepeatedTurnOnCounter(forgotten_after=FIFTEEN_MINUTES)
+
+    assert counter.upcoming_repeat("a", T0) == 0
+    counter.record("a", turned_on=True, now=T0)
+    assert counter.upcoming_repeat("a", T0) == 1
+    counter.record("a", turned_on=False, now=T0)
+    assert counter.upcoming_repeat("a", T0) == 1
+    counter.record("a", turned_on=True, now=T0)
+    counter.record("a", turned_on=False, now=T0)
+    assert counter.upcoming_repeat("a", T0) == 2
 
 
 def test_counter_starting_with_turn_off_counts_the_next_turn_on() -> None:
-    counter = RepeatedTurnOnCounter()
+    counter = RepeatedTurnOnCounter(forgotten_after=FIFTEEN_MINUTES)
 
-    counter.record("a", turned_on=False)
+    counter.record("a", turned_on=False, now=T0)
 
-    assert counter.upcoming_repeat("a") == 1
+    assert counter.upcoming_repeat("a", T0) == 1
 
 
 def test_command_for_another_slot_ends_the_count() -> None:
     """The increase is reset as soon as another step is switched."""
-    counter = RepeatedTurnOnCounter()
+    counter = RepeatedTurnOnCounter(forgotten_after=FIFTEEN_MINUTES)
     for turned_on in (True, False, True, False):
-        counter.record("a", turned_on)
+        counter.record("a", turned_on, now=T0)
 
-    counter.record("b", turned_on=False)
+    counter.record("b", turned_on=False, now=T0)
 
-    assert counter.upcoming_repeat("a") == 0
-    assert counter.upcoming_repeat("b") == 1
+    assert counter.upcoming_repeat("a", T0) == 0
+    assert counter.upcoming_repeat("b", T0) == 1
 
 
 def test_reset_forgets_only_the_given_slot() -> None:
-    counter = RepeatedTurnOnCounter()
+    counter = RepeatedTurnOnCounter(forgotten_after=FIFTEEN_MINUTES)
     for turned_on in (True, False, True, False):
-        counter.record("a", turned_on)
+        counter.record("a", turned_on, now=T0)
 
     counter.reset("b")
-    assert counter.upcoming_repeat("a") == 2
+    assert counter.upcoming_repeat("a", T0) == 2
 
     counter.reset("a")
-    assert counter.upcoming_repeat("a") == 0
+    assert counter.upcoming_repeat("a", T0) == 0
 
 
-T0 = datetime(2026, 11, 22, 12, 0, tzinfo=UTC)
-HALF_AN_HOUR = timedelta(minutes=30)
+def test_counter_forgets_a_slot_on_or_off_for_longer_than_the_longest_waiting_time() -> None:
+    counter = RepeatedTurnOnCounter(forgotten_after=FIFTEEN_MINUTES)
+    for turned_on in (True, False, True, False):
+        counter.record("a", turned_on, now=T0)
+
+    assert counter.upcoming_repeat("a", T0 + FIFTEEN_MINUTES) == 2
+    assert counter.upcoming_repeat("a", T0 + FIFTEEN_MINUTES + timedelta(seconds=1)) == 0
+
+    counter.record("a", turned_on=True, now=T0 + timedelta(hours=1))
+    counter.record("a", turned_on=False, now=T0 + timedelta(hours=1, minutes=14))
+    assert counter.upcoming_repeat("a", T0 + timedelta(hours=1, minutes=14)) == 1
+    counter.record("a", turned_on=True, now=T0 + timedelta(hours=1, minutes=15))
+    counter.record("a", turned_on=False, now=T0 + timedelta(hours=2))
+    assert counter.upcoming_repeat("a", T0 + timedelta(hours=2)) == 1
 
 
 def test_activation_counter_counts_a_charger_activated_again_after_a_deactivation() -> None:

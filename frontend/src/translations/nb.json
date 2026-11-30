@@ -324,7 +324,7 @@
     "waiting_minutes": "Ventetid min:s",
     "actual_waiting_minutes": "Faktisk ventetid min:s",
     "repeated_turn_on": "Ventetid når det samme slås på igjen og igjen",
-    "repeated_turn_on_info": "Ventetiden øker når det samme apparatet slås på igjen og igjen. De to første gangene følger kurven, og vises ved vendepunktet.",
+    "repeated_turn_on_info": "Ventetiden øker når det samme apparatet slås på igjen og igjen. De to første gangene følger kurven, og vises ved vendepunktet. Tellingen starter på nytt når apparatet har stått på eller av lenger enn den lengste ventetiden.",
     "turn_on_in_a_row": "Innkobling på rad",
     "chargers": "Elbilladere",
     "chargers_info": "Hindrer at en elbillader går opp og ned, eller av og på, når forbruket svinger et kort øyeblikk.",

@@ -47,7 +47,7 @@ from .model import (
 )
 from .penalty import PenaltyLimits, PenaltyOutcome, PenaltyState
 from .priority import ampere_steps, build_steps, current_variant
-from .waiting import RepeatedActivationCounter, RepeatedTurnOnGrowth, WaitingCurve, curve_waiting_time, waiting_time
+from .waiting import RepeatedActivationCounter, RepeatedTurnOnCounter, RepeatedTurnOnGrowth, WaitingCurve, curve_waiting_time, waiting_time
 
 
 class RegulationEngine:
@@ -321,6 +321,7 @@ class RegulationEngine:
             started_at=started_at,
             excluded_appliances=excluded_appliances,
             charging_groups={group.id: ChargingState.for_chargers(group.chargers) for group in self._groups},
+            repeats=RepeatedTurnOnCounter(forgotten_after=self._appliance_growth.cap),
             activations=RepeatedActivationCounter(forgotten_after=self._charger_growth.cap),
         )
 
@@ -739,7 +740,7 @@ class RegulationEngine:
             repeat = self._state.activations.upcoming_repeat(key.charger_id, now)
             waits = key.index == 0 and bool(repeat)
         else:
-            repeat = self._state.repeats.upcoming_repeat(key)
+            repeat = self._state.repeats.upcoming_repeat(key, now)
             waits = (step.power_reserve_w is None or bool(repeat)) and not _steps_on_below(steps, place)
         if not waits:
             self._state.waiting = None
@@ -789,7 +790,7 @@ class RegulationEngine:
     def _switch(self, key: StepKey, turn_on: bool, now: datetime) -> list[Command]:
         if isinstance(key, ApplianceStepKey):
             appliance_id = key.appliance_id
-            self._record_switch(key, turn_on)
+            self._record_switch(key, turn_on, now)
             variant_id = self._state.current_variants.get(appliance_id)
             if turn_on:
                 self._state.appliances_on.add(appliance_id)
@@ -804,7 +805,7 @@ class RegulationEngine:
         before = charging.ampere_steps_on[charger_id]
         turn_on = count > before
         for index in range(min(before, count), max(before, count)):
-            self._record_switch(AmpereStepKey(charger_id, index), turn_on)
+            self._record_switch(AmpereStepKey(charger_id, index), turn_on, now)
         if (before == 0) != (count == 0):
             self._state.activations.record(charger_id, activated=count > 0, now=now)
         charger = self._chargers[charger_id]
@@ -836,9 +837,9 @@ class RegulationEngine:
                     self._state.chargers_commanded_at[charger_id] = now
         return commands
 
-    def _record_switch(self, key: StepKey, turn_on: bool) -> None:
+    def _record_switch(self, key: StepKey, turn_on: bool, now: datetime) -> None:
         self._forget_waiting(key)
-        self._state.repeats.record(key, turn_on)
+        self._state.repeats.record(key, turn_on, now)
         if not turn_on:
             self._state.settling_since.pop(key, None)
         elif isinstance(key, AmpereStepKey):

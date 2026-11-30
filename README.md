@@ -88,7 +88,8 @@ The helper texts in the panel tell what each setting does.
   its charging power divided by its current. A step that was just turned on keeps its power reserve until the regulation average shows it.
 - **Waiting time:** for an appliance without a fixed load, since Kraftvakt does not know what it uses. None while plenty of power is free,
   and close to the power limit up to the waiting time at the power limit, 300 seconds by default.
-  An appliance that is turned on again and again waits longer each time.
+  An appliance that is turned on again and again waits longer each time, up to the longest waiting time,
+  and as the first time again when it has stayed on or off for longer than that.
   An appliance with a fixed load, and an EV charger, are turned on at once the first time, but wait when they are turned on again,
   so they are not switched on and off again and again. Their waiting time counts their own power reserve,
   so one turned off just above the power limit waits close to the whole waiting time.

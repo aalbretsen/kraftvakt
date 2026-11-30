@@ -32,23 +32,26 @@ def test_waiting_time_grows_on_repeated_turn_on() -> None:
     """From the second time on again: 5, 7.5, 10, 12.5 and then 15 minutes.
 
     Decisions come every minute, so half minutes are turned on at the next.
+    After waiting 15 minutes, the appliance has been off for longer than the
+    longest waiting time, so it is turned on as the first time and the count
+    starts again.
     """
     scenario = Scenario(make_config("a"))
     scenario.turn_on("a")
 
     waits = [cycle(scenario, "a") for _ in range(8)]
 
-    assert waits == [0, 5, 8, 10, 13, 15, 15, 15]
+    assert waits == [0, 5, 8, 10, 13, 15, 0, 5]
 
 
 def test_waiting_time_grows_with_the_configured_step_and_cap() -> None:
-    """Steps of a quarter of 4 minutes, 3 steps: 4, 5, 6 and then 7 minutes."""
+    """Steps of a quarter of 4 minutes, 3 steps: 4, 5, 6 and then 7 minutes, the cap."""
     scenario = Scenario(make_config("a", wait_at_limit_s=240, appliance_repeat=(0.25, 3)))
     scenario.turn_on("a")
 
     waits = [cycle(scenario, "a") for _ in range(6)]
 
-    assert waits == [0, 4, 5, 6, 7, 7]
+    assert waits == [0, 4, 5, 6, 7, 0]
 
 
 def test_switching_another_appliance_resets_the_increase() -> None:
@@ -64,6 +67,18 @@ def test_switching_another_appliance_resets_the_increase() -> None:
     assert minutes_until_on(scenario, "b") == 0
     assert cycle(scenario, "b") == 0
     assert cycle(scenario, "b") == 5
+
+
+def test_appliance_on_for_longer_than_the_longest_waiting_time_is_turned_on_as_the_first_time() -> None:
+    """The longest waiting time is 15 minutes, 5 minutes at the limit and 4 steps of 2.5 minutes."""
+    scenario = Scenario(make_config("a"))
+    scenario.turn_on("a")
+    assert [cycle(scenario, "a") for _ in range(3)] == [0, 5, 8]
+
+    assert scenario.decide_many(NO_LOAD, 15) == [[]] * 15
+
+    assert cycle(scenario, "a") == 0
+    assert cycle(scenario, "a") == 5
 
 
 def test_restart_resets_the_increase() -> None:

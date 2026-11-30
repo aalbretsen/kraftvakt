@@ -324,7 +324,7 @@
     "waiting_minutes": "Waiting time min:s",
     "actual_waiting_minutes": "Actual waiting time min:s",
     "repeated_turn_on": "Waiting time on repeated turn-on",
-    "repeated_turn_on_info": "The waiting time grows when the same appliance is turned on again and again. The first two times follow the curve, shown at the pivot point.",
+    "repeated_turn_on_info": "The waiting time grows when the same appliance is turned on again and again. The first two times follow the curve, shown at the pivot point. The count starts again when the appliance has stayed on or off for longer than the longest waiting time.",
     "turn_on_in_a_row": "Turn-on in a row",
     "chargers": "EV chargers",
     "chargers_info": "Keeps an EV charger from going up and down, or on and off, when consumption changes for a short moment.",
