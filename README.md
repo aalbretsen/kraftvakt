@@ -70,7 +70,9 @@ The helper texts in the panel tell what each setting does.
 
 ### The regulation in detail
 
-- **Regulation average:** the average over the regulation window, 10 to 60 seconds, 10 seconds by default. It drives the decisions.
+- **Regulation average:** the average over the regulation window, 10 to 60 seconds, 20 seconds by default. It drives the decisions.
+  A meter that reports more often than every 10 seconds may do well with 10 seconds.
+  With one that reports every 10 seconds, consider 30 seconds if a cloud-controlled EV charger gets commands too often as consumption varies.
   Kraftvakt keeps the windows by its own clock, in step with the power sensor: a window ends at the report expected when it has lasted its length,
   so a decision comes right after a measurement, and with a HAN reader that reports every 10 seconds, a window of 10 seconds is the newest measurement.
   When that report does not come, the window closes by the clock a moment later.

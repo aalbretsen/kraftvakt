@@ -488,7 +488,7 @@ class GeneralConfig:
     power_sensor: str | None = None
     power_limit_w: int = 10_000
     turn_on_margin_w: int = 100
-    regulation_window_s: int = 10
+    regulation_window_s: int = 20
     wait_at_limit_s: int = 300
     wait_curve_steepness: float = 6.0
     wait_curve_pivot: int = 80

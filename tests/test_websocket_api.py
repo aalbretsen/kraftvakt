@@ -200,7 +200,7 @@ async def test_capabilities_give_default_actions_limits_and_defaults(hass: HomeA
             "power_sensor": None,
             "power_limit_w": 10000,
             "turn_on_margin_w": 100,
-            "regulation_window_s": 10,
+            "regulation_window_s": 20,
             "wait_at_limit_s": 300,
             "wait_curve_steepness": 6.0,
             "wait_curve_pivot": 80,

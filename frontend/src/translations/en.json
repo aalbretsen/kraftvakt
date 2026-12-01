@@ -245,7 +245,7 @@
       },
       "regulation_window_s": {
         "label": "Regulation window",
-        "helper": "A longer window evens out short peaks, a shorter one reacts faster. Default {default} s."
+        "helper": "A longer window evens out short peaks, a shorter one reacts faster. Default {default} s. A meter that reports more often than every 10s may do well with 10s. With one that reports every 10s, try 30s if a cloud-controlled EV charger gets commands too often."
       },
       "power_sensor_timeout_s": {
         "label": "Power sensor timeout",
