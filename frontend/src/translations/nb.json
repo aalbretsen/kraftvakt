@@ -245,7 +245,7 @@
       },
       "regulation_window_s": {
         "label": "Reguleringsvindu",
-        "helper": "Et lengre vindu jevner ut korte topper, et kortere reagerer raskere. Standard {default} s."
+        "helper": "Et lengre vindu jevner ut korte topper, et kortere reagerer raskere. Standard {default}s. En måler som rapporterer oftere enn hvert 10.s, kan fungere godt med 10s. Med en som rapporterer hvert 10.s, prøv 30s hvis en skystyrt elbillader får kommandoer for ofte."
       },
       "power_sensor_timeout_s": {
         "label": "Tidsgrense for effektsensoren",
