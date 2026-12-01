@@ -8,7 +8,7 @@ import type { HomeAssistant } from "../types";
 
 /**
  * The button that starts or stops the regulation, or with `restart` starts it
- * again while it runs. A stop button is a danger button, the others filled ones.
+ * again while it runs. A stop button is a danger button, and a start button a filled one.
  *
  * The new status comes with the status subscription. Fires `running-error`
  * with the text to show when the regulation cannot start or stop.
@@ -22,8 +22,8 @@ export class KraftvaktRunningButton extends LitElement {
   /** Whether the regulation runs, so the button stops it. */
   @property({ type: Boolean }) running = false;
 
-  /** How a stop button looks, `plain` or `outlined`. */
-  @property() appearance: "plain" | "outlined" = "plain";
+  /** How a stop or restart button looks. */
+  @property() appearance: "accent" | "plain" = "plain";
 
   @property({ type: Boolean }) disabled = false;
 
@@ -35,7 +35,7 @@ export class KraftvaktRunningButton extends LitElement {
   protected render() {
     if (this.restart && this.running) {
       return html`
-        <ha-button .disabled=${this.disabled || this.changing} @click=${this.toggle}>
+        <ha-button appearance=${this.appearance} .disabled=${this.disabled || this.changing} @click=${this.toggle}>
           <ha-svg-icon slot="start" .path=${mdiRestart}></ha-svg-icon>
           ${this.localize("status.restart")}
         </ha-button>

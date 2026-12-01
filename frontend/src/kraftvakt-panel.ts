@@ -144,7 +144,7 @@ export class KraftvaktPanel extends LitElement {
         </ha-tab-group>
       </div>
       <div class="content ${(REGULATION_PAGES as readonly Page[]).includes(page) ? "" : "config"}" @draft-changed=${this.draftChanged}>
-        ${this.renderLoadError()} ${this.renderRestartBanner()} ${this.renderPage(page)}
+        ${this.renderLoadError()} ${this.renderRestartBanner(page)} ${this.renderPage(page)}
       </div>
       <kraftvakt-confirm-dialog
         .open=${this.leavingTo !== undefined}
@@ -169,8 +169,9 @@ export class KraftvaktPanel extends LitElement {
     return html`<ha-alert alert-type="error">${message}</ha-alert>`;
   }
 
-  private renderRestartBanner() {
-    if (!this.status?.running || !this.status.restart_required) {
+  /** The status page has the restart button itself. */
+  private renderRestartBanner(page: Page) {
+    if (page === "status" || !this.status?.running || !this.status.restart_required) {
       return "";
     }
     return html` <kraftvakt-restart-banner .hass=${this.hass} .localize=${this.localize} .narrow=${this.narrow}></kraftvakt-restart-banner> `;

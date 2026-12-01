@@ -27,6 +27,7 @@ export class KraftvaktRestartBanner extends LitElement {
           .localize=${this.localize}
           running
           restart
+          appearance="accent"
           @running-error=${(event: CustomEvent<string | undefined>) => (this.error = event.detail)}
         ></kraftvakt-running-button>
       </ha-alert>

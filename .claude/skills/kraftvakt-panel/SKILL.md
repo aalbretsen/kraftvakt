@@ -89,11 +89,12 @@ The section header, the description and the footer note are in `section-styles.t
 - The configuration pages show the saved configuration, also while the regulation runs, and the status page and the diagnostics page the active one.
 - The configuration is fetched again at the first status, when the regulation starts or stops, when what is missing changes, and when the config version in the status changes,
   since entities can change the stored configuration at any time. A draft with unsaved changes is kept.
-- While the regulation runs and the saved configuration differs from the active one, every page shows a banner above its content, with the restart button on one line.
+- While the regulation runs and the saved configuration differs from the active one, every page but the status page shows a banner above its content,
+  with the restart button on one line.
   The banner tells only that a restart makes the changes take effect, not what a restart does, which the README tells.
 - The configuration pages extend `ConfigPage`, which holds what they share: the card, its footer, the page footer, the item list with its add button,
   and the entities other items use.
-  The status page and the restart banner share the start and stop button, which is also the restart button.
+  The status page and the restart banner share the start and stop button, which is also the restart button, filled in the banner.
 - General and Advanced end with Restore defaults (HA's own words) in the page footer, shared in `SettingsFormPage`:
   each page passes the settings it restores, and the defaults come from the capabilities.
   General leaves out the power limit, since it is the tariff step the user has chosen, the power sensor, which has no default,
@@ -230,6 +231,10 @@ The section header, the description and the footer note are in `section-styles.t
 - While stopped, the regulation card lists what is missing, each with a link to the page where it is fixed.
 - The regulation card's header holds the title, a chip for running or stopped, chips for safe state and penalty while active, and the next decision at the right end.
   Start and stop are in a footer under a divider, on every screen width; stop is a plain danger button, start a filled one.
+  While the regulation runs, a restart button is before stop, disabled while the saved configuration is incomplete.
+  It is plain, and filled while the saved configuration differs from the active one, since the status page has no restart banner:
+  the banner's icon and text are then at the left of the footer instead.
+  The buttons wrap to two lines where they do not fit on one.
 - While the power sensor is valid again but the safe state lasts until the next decision, the safe state banner is an info that the regulation starts again at the next decision,
   not the error that the sensor gives no valid measurement.
   A power sensor that has gone silent keeps its last value in Home Assistant, so the status tells it, and the banner says it has not reported for the timeout.

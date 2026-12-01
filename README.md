@@ -145,6 +145,7 @@ After a penalty or the safe state, the regulation starts with everything off, an
 
 The **Regulation** switch, and the button on the status page, stop and start the regulation. A stop turns everything off except the essential appliances.
 The switch has no stored state, so the regulation runs again after a restart of Home Assistant.
+While the regulation runs, the status page also has **Restart regulation**, which starts it again at once.
 
 A configuration saved while the regulation is stopped takes effect at once. One saved while it runs takes effect when you press **Restart regulation** in the panel.
 A restart keeps the appliances on or off as the regulation had set them, turns off removed appliances and EV chargers, but turns on a removed essential appliance,

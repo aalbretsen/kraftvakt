@@ -1,3 +1,4 @@
+import { mdiRestartAlert } from "@mdi/js";
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 
@@ -14,7 +15,7 @@ import { navigateToPage, PANEL_PATH } from "../navigation";
 import { cardHeaderStyles, chipStyles } from "../status-styles";
 import type { HomeAssistant } from "../types";
 
-/** Shows how the regulation stands now, and starts and stops it. */
+/** Shows how the regulation stands now, and starts, restarts and stops it. */
 @customElement("kraftvakt-status-page")
 export class KraftvaktStatusPage extends LitElement {
   @property({ attribute: false }) hass!: HomeAssistant;
@@ -70,19 +71,41 @@ export class KraftvaktStatusPage extends LitElement {
           ${this.runningError ? html`<ha-alert alert-type="error">${this.runningError}</ha-alert>` : nothing}
           ${status.running ? this.renderRunning(status) : this.renderStopped(status)}
         </div>
-        <div class="card-actions">${this.renderStartStop(status)}</div>
+        <div class="card-actions">${this.renderRegulationButtons(status)}</div>
       </ha-card>
     `;
   }
 
-  private renderStartStop(status: StatusSnapshot) {
+  private renderRegulationButtons(status: StatusSnapshot) {
+    const onError = (event: CustomEvent<string | undefined>) => (this.runningError = event.detail);
     return html`
+      ${
+        status.running && status.restart_required
+          ? html`<span class="restart-note">
+              <ha-svg-icon .path=${mdiRestartAlert}></ha-svg-icon>
+              ${this.localize("restart.text")}
+            </span>`
+          : nothing
+      }
+      ${
+        status.running
+          ? html`<kraftvakt-running-button
+              .hass=${this.hass}
+              .localize=${this.localize}
+              running
+              restart
+              appearance=${status.restart_required ? "accent" : "plain"}
+              .disabled=${status.missing.length > 0}
+              @running-error=${onError}
+            ></kraftvakt-running-button>`
+          : nothing
+      }
       <kraftvakt-running-button
         .hass=${this.hass}
         .localize=${this.localize}
         .running=${status.running}
         .disabled=${!status.running && status.missing.length > 0}
-        @running-error=${(event: CustomEvent<string | undefined>) => (this.runningError = event.detail)}
+        @running-error=${onError}
       ></kraftvakt-running-button>
     `;
   }
@@ -202,9 +225,22 @@ export class KraftvaktStatusPage extends LitElement {
       }
       .card-actions {
         display: flex;
+        flex-wrap: wrap;
         justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
         padding: 8px 16px;
         border-top: 1px solid var(--divider-color);
+      }
+      .restart-note {
+        flex: 1 1 240px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .restart-note ha-svg-icon {
+        flex: none;
+        color: var(--warning-color);
       }
       .next-decision {
         display: inline-flex;
