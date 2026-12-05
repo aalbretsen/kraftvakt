@@ -189,12 +189,34 @@ class RegulationEngine:
         self._state = self._new_state()
         return commands
 
+    @property
+    def chargers_still_charging(self) -> Mapping[str, int]:
+        """Return the deactivated chargers that were still actively charging at the last decision, with how many times their deactivation was repeated since."""
+        return dict(self._state.still_charging)
+
     def decide(self, decision: DecisionInput) -> DecisionResult:
         charged_in_window = self._charged_in_window(decision)
+        deactivated_before = self._deactivated_chargers()
         result = self._decide(decision)
+        self._follow_chargers_still_charging(decision, deactivated_before & self._deactivated_chargers())
         self._forget_activations_of_disconnected_cars(decision)
         commands = without_superseded(result.commands)
         return replace(result, commands=self._record_commands(commands, decision.now), charged_in_window=charged_in_window)
+
+    def _deactivated_chargers(self) -> set[str]:
+        return {charger_id for charger_id in self._chargers if self._charging_of(charger_id).ampere_steps_on[charger_id] == 0}
+
+    def _follow_chargers_still_charging(self, decision: DecisionInput, stayed_deactivated: set[str]) -> None:
+        """Follow the chargers that stayed deactivated through the decision but charge actively, and forget the others.
+
+        The decision that deactivates a charger reads it from before the command, so it does not count.
+        """
+        still_charging = self._state.still_charging
+        for charger_id in self._chargers:
+            if charger_id in stayed_deactivated and decision.chargers.get(charger_id, ChargerReading()).actively_charging:
+                still_charging.setdefault(charger_id, 0)
+            else:
+                still_charging.pop(charger_id, None)
 
     def _forget_activations_of_disconnected_cars(self, decision: DecisionInput) -> None:
         """A charger whose car is disconnected was not switched on and off, so a car connected again is activated as the first time."""
@@ -222,8 +244,11 @@ class RegulationEngine:
                 continue
             commands.append(self._appliance_command(appliance_id, appliance_id in state.appliances_on))
         for charger_id, due_at in due.chargers.items():
-            if due_at <= now:
-                commands += self._charger_commands(self._chargers[charger_id], self._charging_of(charger_id).ampere_steps_on[charger_id])
+            if due_at > now:
+                continue
+            commands += self._charger_commands(self._chargers[charger_id], self._charging_of(charger_id).ampere_steps_on[charger_id])
+            if charger_id in state.still_charging:
+                state.still_charging[charger_id] += 1
         return self._record_commands(commands, now)
 
     def repeats_due_at(
@@ -237,6 +262,8 @@ class RegulationEngine:
         It is due when it has had no command for the repeat interval. Excluded
         appliances and chargers get none, nor a cloud-controlled charger while
         no car is connected to it, and nothing does while the regulation is stopped.
+        A deactivated charger that still charges actively gets its deactivation
+        again after its start delay, at least a minute, up to four times.
         """
         if not self._running:
             return RepeatsDue({}, {})
@@ -244,11 +271,17 @@ class RegulationEngine:
         state = self._state
         appliances = {appliance.id: state.appliances_commanded_at[appliance.id] + interval for appliance in self._config.appliances if appliance.id not in excluded_appliances}
         chargers = {
-            charger.id: state.chargers_commanded_at[charger.id] + interval
+            charger.id: state.chargers_commanded_at[charger.id] + self._charger_repeat_interval(charger, interval)
             for charger in self._chargers.values()
             if charger.id not in excluded_chargers and not (charger.cloud_controlled and charger.id in chargers_without_car)
         }
         return RepeatsDue(appliances, chargers)
+
+    def _charger_repeat_interval(self, charger: Charger, interval: timedelta) -> timedelta:
+        repeats = self._state.still_charging.get(charger.id)
+        if repeats is not None and repeats < 4:
+            return min(interval, timedelta(seconds=max(charger.start_delay_s, 60)))
+        return interval
 
     def _decide(self, decision: DecisionInput) -> DecisionResult:
         if not self._running:

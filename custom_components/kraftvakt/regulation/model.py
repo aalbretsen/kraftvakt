@@ -200,6 +200,9 @@ class RegulationState:
     was taken back for power. `repeats` counts the steps turned on again, and
     `activations` the chargers activated again. `moved` holds the appliances
     whose place changed at a restart, until the first decision handles them.
+    `still_charging` holds the chargers that were deactivated before the last
+    decision and still were, but actively charging, with how many times their
+    deactivation has been repeated since.
     """
 
     started_at: datetime | None = None
@@ -218,6 +221,7 @@ class RegulationState:
     charging_groups: dict[str, ChargingState] = field(default_factory=dict)
     appliances_commanded_at: dict[str, datetime] = field(default_factory=dict)
     chargers_commanded_at: dict[str, datetime] = field(default_factory=dict)
+    still_charging: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

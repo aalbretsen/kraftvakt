@@ -125,6 +125,8 @@ The helper texts in the panel tell what each setting does.
   is reported under **Settings → Repairs**. A reader that reports only when the power changes can be silent for minutes,
   and silent longer than the timeout, it puts the regulation in the safe state. Set the maximum report interval of the reader lower, or raise the timeout.
 - **Command repeat:** an appliance or EV charger that has had no command for 30 minutes gets the last one again, in case it has changed state by itself.
+  An EV charger that still charges after it was deactivated gets the deactivation again after its start delay, at least a minute, up to four times,
+  with a warning in the log.
 - **Failed action:** an action that fails, or does not finish within the action timeout, is logged, and the regulation goes on as if it worked.
   The command repeat sends it again later.
 

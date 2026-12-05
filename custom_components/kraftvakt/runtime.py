@@ -22,12 +22,13 @@ from .config_validation import missing_items
 from .decision_clock import DecisionClock, first_decision_from
 from .decision_input import chargers_without_car, excluded_appliances, excluded_chargers, read_decision_input
 from .decision_log import DecisionLog
+from .entity import item_name
 from .json_values import plain
 from .measurement import MissedWindows, WindowAverages
 from .power_measurement import PowerMeasurement, WindowCloses, WindowListener
 from .regulation.charging import ChargerStatus
 from .regulation.engine import RegulationEngine
-from .regulation.model import Command, DecisionInput, PowerToFree, RepeatsDue, Waiting, command_dict
+from .regulation.model import Command, DecisionInput, PowerToFree, RepeatsDue, SetChargingCurrent, Waiting, command_dict
 from .regulation.penalty import PenaltyState
 from .repairs import (
     async_check_entities,
@@ -458,7 +459,15 @@ class KraftvaktRuntime:
                 dt_util.as_local(now).isoformat(timespec="seconds"),
                 commands,
             )
+            self._warn_chargers_still_charging(commands)
             self._execute(commands)
+
+    def _warn_chargers_still_charging(self, commands: list[Command]) -> None:
+        repeated = {command.charger_id for command in commands if isinstance(command, SetChargingCurrent)}
+        chargers = {charger.id: charger for charger in self.config.chargers}
+        for charger_id, repeats in self._engine.chargers_still_charging.items():
+            if charger_id in repeated:
+                _LOGGER.warning("%s still charges after it was deactivated: the deactivation is sent again, repeat %d", item_name(self._hass, chargers[charger_id]), repeats)
 
     def _execute(self, commands: Sequence[Command]) -> None:
         if commands:

@@ -146,3 +146,57 @@ def test_no_repeats_are_due_while_stopped() -> None:
     due = scenario.engine.repeats_due_at(frozenset(), frozenset(), frozenset())
 
     assert (due.appliances, due.chargers) == ({}, {})
+
+
+def test_deactivation_is_repeated_after_a_minute_while_the_charger_still_charges() -> None:
+    """C charges although the start deactivated it. Without a start delay it gets the deactivation again
+    a minute after its last command, four times, and then at the repeat interval."""
+    scenario = Scenario(make_config(chargers=(charger("c"),)))
+    scenario.set_charger("c", actively_charging=True)
+    assert scenario.decide(20000) == []
+
+    assert scenario.repeat(timedelta(0)) == deactivate("c")
+    for _ in range(3):
+        assert scenario.repeat(timedelta(seconds=59)) == []
+        assert scenario.repeat(timedelta(seconds=1)) == deactivate("c")
+    assert scenario.engine.chargers_still_charging == {"c": 4}
+    assert scenario.repeat(REPEAT_INTERVAL - timedelta(seconds=1)) == []
+    assert scenario.repeat(timedelta(seconds=1)) == deactivate("c")
+
+
+def test_deactivation_is_repeated_after_the_start_delay_while_the_charger_still_charges() -> None:
+    scenario = Scenario(make_config(chargers=(charger("c", start_delay_s=180),)))
+    scenario.set_charger("c", actively_charging=True)
+    assert scenario.decide(20000) == []
+
+    assert scenario.repeat(timedelta(seconds=119)) == []
+    assert scenario.repeat(timedelta(seconds=1)) == deactivate("c")
+
+
+def test_a_charger_still_charging_is_followed_from_the_decision_after_its_deactivation_until_it_stops() -> None:
+    """The decision that deactivates C reads it from before the command, so its charging does not count."""
+    scenario = Scenario(make_config(chargers=(charger("c"),), wait_at_limit_s=0))
+    scenario.draw("c")
+    assert scenario.decide(2000) == activate("c")
+    assert scenario.decide(20000) == deactivate("c")
+    assert scenario.repeat(DECISION_INTERVAL) == []
+
+    scenario.draw("c", drawing=False)
+    scenario.set_charger("c", actively_charging=True)
+    assert scenario.decide(20000) == []
+    assert scenario.repeat(timedelta(0)) == deactivate("c")
+
+    scenario.set_charger("c", actively_charging=False)
+    assert scenario.decide(20000) == []
+    assert scenario.repeat(timedelta(0)) == []
+    assert scenario.engine.chargers_still_charging == {}
+
+
+def test_a_charger_activated_again_is_no_longer_followed_as_still_charging() -> None:
+    scenario = Scenario(make_config(chargers=(charger("c"),), wait_at_limit_s=0))
+    scenario.set_charger("c", actively_charging=True)
+    assert scenario.decide(20000) == []
+    assert scenario.engine.chargers_still_charging == {"c": 0}
+
+    assert scenario.decide(2000) == activate("c")
+    assert scenario.engine.chargers_still_charging == {}

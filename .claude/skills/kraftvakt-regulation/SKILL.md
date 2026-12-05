@@ -62,13 +62,14 @@ The ranges and defaults below are part of the specification; the code holds them
 | Switched by | A charger setting: how it is activated and deactivated. By its on/off entity (the default), by custom actions to activate and deactivate, or by current, for a charger that can only be told a current: its minimum current activates it, and 0 A deactivates it. |
 | On/off entity | The entity, usually a switch that allows charging, that a charger switched by it gets turned on to activate it and off to deactivate it. |
 | Cloud-controlled charger | A charger setting, off by default, for a charger controlled through a cloud service: no command repeat while no car is connected. |
-| Start delay | A charger setting, 0–900 s. How long the car may take from activation until it draws power, and so how long a charger is starting. Default 180 s. Filled in from the charger profile of its device, and kept when the device has none. |
+| Start delay | A charger setting, 0–900 s. How long the car may take from activation until it draws power, and so how long a charger is starting, and how long a charger still charging is given before its deactivation is repeated. Default 180 s. Filled in from the charger profile of its device, and kept when the device has none. |
 | Ampere damping time | 60–1800 s, default 300 s. How long an ampere step above the first taken back for power waits before it is turned on again, counted from when it was taken back. Why: consumption that changes for short moments would otherwise move a charger up and down between the same two amperes at every decision. |
 | Damped ampere step | An ampere step above the first taken back for power, by Freeing power above the limit or to make room for a step higher up, within the ampere damping time since. |
 | Starting charger | An activated charger within its start delay since activation. Nothing after its first ampere step is turned on but its own ampere steps (see EV charging). |
 | Deactivate on fault | A charger setting, off by default, with its fault flag: the charger has a fault while it shows one. |
 | Fault flag | A condition of the charger that tells that it has a fault. |
 | Charger with a fault | A charger whose fault flag showed a fault at the last decision, with deactivate on fault on. It behaves as a deactivated charger, not allowed to charge. |
+| Charger still charging | A charger that stayed deactivated through the last decision, but was actively charging at it. Its deactivation is repeated sooner (see Command repeat). |
 | Charger profile | How Kraftvakt controls the chargers of a known integration: the entities, actions and conditions it fills in when the user chooses a charger's device. |
 | Charger group | A named group of chargers with its own entry in the priority list and its own EV charging settings. A charger is in exactly one group. |
 | Ampere step | One ampere of an EV charger's current, treated by the regulation as an appliance. |
@@ -109,7 +110,7 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
   The user's switches (one per appliance, two per charger), charge until disconnected (see EV charging) and the power limit (see Power limit entity)
   change the active and the saved configuration at once.
 - The state of the regulation (on/off, waiting times, repeated turn-on counters, settling steps, damped ampere steps, overconsumption, penalty, current charging priority,
-  bypassed chargers, measured power per ampere, current variants, excluded appliances, when each appliance and charger last got a command)
+  bypassed chargers, measured power per ampere, current variants, excluded appliances, when each appliance and charger last got a command, chargers still charging)
   starts again with defaults at every start: HA or integration start, user start, restart, after the safe state and after a penalty.
   Only which appliances are on, their current variants and the chargers kept activated come from what a start finds (see Start and stop).
   The configuration and the switch positions are kept over any restart.
@@ -353,6 +354,10 @@ Power is in W everywhere inside the regulation, the configuration and the entiti
 - A cloud-controlled charger gets no repeat while car connected gives evidence, when the window closes, that no car is connected, activated or deactivated.
   Why: a charger controlled through a cloud service sends every command over the internet, also an unchanged one.
   They still get the commands the regulation sends them otherwise, such as the turn-off when they are excluded and at start and stop.
+- A charger still charging gets its deactivation again when it has had no command for its start delay, at least 60 s, four times, and after that at the command repeat interval,
+  with a warning in the log at each repeat. The decision that deactivates a charger reads it from before the command, so it is a charger still charging from the decision after.
+  It is no longer one, and the four repeats count from zero again, from a decision that finds it not actively charging, when it is activated, and at every start.
+  Why: a charger, often one controlled through a cloud service, may ignore a deactivation, and a car that charges on uses power the regulation counts as free.
 - Nothing is repeated while the regulation is stopped.
 
 ## Power limit entity

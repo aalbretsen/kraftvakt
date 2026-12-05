@@ -273,6 +273,7 @@ async def test_charger_activated_again_waits_the_waiting_time_for_ev_chargers_an
     set_power(hass, POWER_SENSOR, "20000")
     await advance(hass, freezer)
     assert actions[-2:] == ["current 6", f"off {CHARGER}"]
+    set_power(hass, CHARGER_POWER, "0")
     actions.clear()
 
     set_power(hass, POWER_SENSOR, "5000")
@@ -299,7 +300,9 @@ async def test_charger_switched_by_its_current_is_set_to_0_a_instead_of_deactiva
     set_power(hass, CHARGER_POWER, "4100")
     await advance(hass, freezer)
     set_power(hass, POWER_SENSOR, "11000")
-    await advance_windows(hass, freezer, 2)
+    await advance(hass, freezer)
+    set_power(hass, CHARGER_POWER, "0")
+    await advance(hass, freezer)
 
     assert actions == ["current 6", "current 7", "current 0"]
 
@@ -636,6 +639,33 @@ async def test_charger_with_a_fault_is_deactivated_until_the_fault_clears(hass: 
     await advance(hass, freezer)
     assert actions[4:] == ["current 6", f"off {CHARGER}"]
     assert entry.runtime_data.chargers["c1"].state is ChargerState.FAULT
+
+
+async def test_deactivation_is_sent_again_while_the_charger_still_charges(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    actions,
+    config,
+    setup_kraftvakt,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The charger ignores its deactivation on fault and charges on, so it gets it again
+    a minute after its last command, at the next windows, four times."""
+    charger = config["charger_groups"][0]["chargers"][0]
+    charger["deactivate_on_fault"] = True
+    charger["fault_flag"] = {"type": "entity", "value": "binary_sensor.charger_error"}
+    hass.states.async_set("binary_sensor.charger_error", STATE_OFF)
+    set_power(hass, CHARGER_POWER, "4100")
+    await setup_kraftvakt()
+    await advance(hass, freezer)
+    hass.states.async_set("binary_sensor.charger_error", STATE_ON)
+    await advance(hass, freezer)
+    actions.clear()
+
+    await advance_windows(hass, freezer, 6)
+
+    assert actions == ["current 6", f"off {CHARGER}"] * 4
+    assert "Garage still charges after it was deactivated: the deactivation is sent again, repeat 4" in caplog.text
 
 
 async def test_fault_flag_is_not_read_while_deactivate_on_fault_is_off(hass: HomeAssistant, freezer: FrozenDateTimeFactory, actions, config, setup_kraftvakt) -> None:
