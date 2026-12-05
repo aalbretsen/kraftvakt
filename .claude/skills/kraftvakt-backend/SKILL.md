@@ -52,6 +52,7 @@ What the regulation must do is in the `kraftvakt-regulation` skill. This file is
   so the switching of the appliances and chargers can be analysed without keeping it in memory.
   Read: the power sensor, the conditions the regulation reads (`regulation_conditions`: the variants', and the fault flag only with deactivate on fault, not the display values),
   the expression of one at a time of a charger group, under the group's id,
+  what the actions read (`action_read_entities`): the source of a temperature, and the entities a template in an action reads, under the action's field,
   and the entities of a template as it renders at the download.
   Set: each item's `controlled_entity`, and the entities of its actions (`action_entities`): the target of a default, entity or domain action,
   and the entities a custom action names outside templates, from HA's `Script.referenced_entities`.

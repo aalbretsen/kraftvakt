@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from .actions import action_entities
+from .actions import action_entities, action_read_entities
 from .conditions import condition_entities, group_variables, item_variables
 from .config_model import KraftvaktConfig
 from .const import DOMAIN
@@ -72,6 +72,8 @@ def _read_entities(hass: HomeAssistant, config: KraftvaktConfig) -> EntityUses:
         for field_name, condition in item.regulation_conditions():
             for entity_id in sorted(condition_entities(hass, condition, variables)):
                 _add(uses, entity_id, EntityUse(item.id, field_name))
+        for field_name, entity_id in action_read_entities(hass, item):
+            _add(uses, entity_id, EntityUse(item.id, field_name))
     for group in config.charger_groups:
         for field_name, condition in group.conditions():
             for entity_id in sorted(condition_entities(hass, condition, group_variables(config))):

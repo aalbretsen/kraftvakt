@@ -13,6 +13,7 @@ from homeassistant.const import STATE_OFF
 from homeassistant.core import Context, HomeAssistant, split_entity_id, valid_entity_id
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script, async_validate_actions_config
+from homeassistant.helpers.template import Template, is_template_string
 
 from .conditions import item_variables
 from .config_model import (
@@ -364,6 +365,31 @@ def action_entities(hass: HomeAssistant, item: Appliance | Charger) -> Iterator[
         # A target given as a template is in the referenced entities as the template.
         for target in sorted(target for target in targets if isinstance(target, str) and valid_entity_id(target)):
             yield action_field.field, target
+
+
+def action_read_entities(hass: HomeAssistant, item: Appliance | Charger) -> Iterator[tuple[str, str]]:
+    """Return each entity the actions of the item read, with its field: the source of a temperature, and those a template reads when rendered now."""
+    variables = item_variables(hass, item)
+    for action_field in item.action_fields():
+        action = action_field.action
+        if action is None or action.is_missing:
+            continue
+        sources = {value["value"] for value in action.data.values() if isinstance(value, Mapping) and isinstance(value.get("value"), str) and value["value"]}
+        rendered = {entity_id for text in _template_strings([action.data, action.steps]) for entity_id in Template(text, hass).async_render_to_info(variables).entities}
+        for entity_id in sorted(sources | rendered):
+            yield action_field.field, entity_id
+
+
+def _template_strings(value: object) -> Iterator[str]:
+    if isinstance(value, str):
+        if is_template_string(value):
+            yield value
+    elif isinstance(value, Mapping):
+        for item in value.values():
+            yield from _template_strings(item)
+    elif isinstance(value, Sequence):
+        for item in value:
+            yield from _template_strings(item)
 
 
 def _join(field_name: str, parameter: str | None) -> str:

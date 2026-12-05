@@ -159,7 +159,7 @@ async def test_the_history_holds_a_day_of_the_entities_the_regulation_reads_and_
 
 
 async def test_the_history_of_a_custom_action_holds_the_entities_it_names(hass: HomeAssistant, hass_client: ClientSessionGenerator, hass_storage: dict[str, Any]) -> None:
-    """Entities named in a template of a custom action are not found. A fault flag is read with deactivate on fault."""
+    """An entity a template only names, as a target, is not found. A fault flag is read with deactivate on fault."""
     charger = {
         "id": "c",
         "switched_by": "actions",
@@ -175,6 +175,29 @@ async def test_the_history_of_a_custom_action_holds_the_entities_it_names(hass: 
     assert entities["input_boolean.resume"] == {"uses": [{"item": "c", "field": "activate"}], "states": []}
     assert entities["binary_sensor.fault"] == {"uses": [{"item": "c", "field": "fault_flag"}], "states": []}
     assert "input_boolean.x" not in entities
+
+
+async def test_the_history_holds_the_entities_the_actions_read(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, freezer: FrozenDateTimeFactory, hass_storage: dict[str, Any]
+) -> None:
+    """The source of a temperature, and the entities a template of an action reads as it renders now, without their attributes."""
+    now = dt_util.utcnow()
+    comfort = {"action": "climate.set_temperature", "target": {"entity_id": THERMOSTAT}, "data": {"temperature": "{{ states('input_number.comfort') | float }}"}}
+    sleep = {"type": "temperature_sensor", "value": "input_number.sleep"}
+    appliance = {
+        "id": "t",
+        "entity_id": THERMOSTAT,
+        "turn_on": {"mode": "custom", "action": [comfort]},
+        "turn_off": {"mode": "domain", "domain_action": "climate_temperature", "data": {"temperature": sleep}},
+    }
+    store(hass_storage, {"appliances": [appliance]})
+    await record(hass, freezer, now - timedelta(hours=1), "input_number.sleep", "11", {"min": 5})
+    freezer.move_to(now)
+
+    entities = (await download(hass, hass_client))["history"]["entities"]
+
+    assert entities["input_number.sleep"] == {"uses": [{"item": "t", "field": "turn_off"}], "states": [{"time": local(now - timedelta(hours=1)), "state": "11"}]}
+    assert entities["input_number.comfort"] == {"uses": [{"item": "t", "field": "turn_on"}], "states": []}
 
 
 async def test_the_history_holds_the_entities_of_one_at_a_time_given_as_an_expression(

@@ -281,7 +281,8 @@ the device of each EV charger with its entities and their values, and the histor
 What it holds in memory includes the measurements of the power sensor over the last hour, and the decisions of the hour before the last decision,
 with the commands of the last start and of the decisions before those.
 The history holds the states of the entities the regulation reads and sets: the power sensor, the entities of the conditions and actions,
-and Kraftvakt's own entities, except the averages, power free and the calculated waiting time, which change at every regulation window.
+the entities the actions read, such as the source of a temperature, and Kraftvakt's own entities,
+except the averages, power free and the calculated waiting time, which change at every regulation window.
 An entity in a template counts when the template reads it at the download, and the entities Kraftvakt sets come with their attributes.
 
 The **Diagnostics** page in the panel shows the same as it happens: whether the power sensor and the actions are healthy, how the power sensor has reported over the last hour,
