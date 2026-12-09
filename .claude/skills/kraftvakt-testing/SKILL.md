@@ -1,7 +1,7 @@
 ---
 name: kraftvakt-testing
 description: How Kraftvakt is tested - the test layout, the scenario language for the regulation engine, conventions for black box tests with the Home Assistant test harness,
-  the checks every commit must pass, how to test by hand against a local Home Assistant with the Kraftvakt simulator, and updating the dependencies.
+  the checks every commit must pass and how its message is written, how to test by hand against a local Home Assistant with the Kraftvakt simulator, and updating the dependencies.
   Use when writing or changing tests, before committing, when testing the panel or the regulation by hand, or when updating dependencies.
 ---
 
@@ -35,6 +35,15 @@ It refuses to run when the active Node is not the one in `.nvmrc`, since a scrip
 The bundle must be unchanged after the build, or be committed with the source; the script tells when it changed.
 `scripts/release.py` runs the same build, and `scripts/update_dependencies.py` offers to run it when it is done.
 Setup: `uv venv --python 3.14`.
+
+## Commit messages
+
+The subject of every commit is a line in the release notes, see the `kraftvakt-release` skill,
+so it tells a user of the integration what changes for them, in plain words and with the terms of the panel and the README:
+«Show the waiting time of each EV charger on the status page», not «Refactor the status snapshot».
+A fix says what the user saw go wrong, or what now works.
+A change users do not notice, such as tests, tools or documentation for developers, says what it is for, such as «Test the safe state after a restart».
+One commit holds one change, so its subject tells it in one line; the body tells developers how and why.
 
 ## Updating dependencies
 

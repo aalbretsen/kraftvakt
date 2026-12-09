@@ -46,6 +46,7 @@ When the answer is no, it prints how to push later or undo.
 The pushed tag starts `.github/workflows/release.yml`.
 It checks that every version in the files matches the tag, and creates a draft release named as the version alone, like `1.2.0`.
 Its notes list the commits since the previous release, each with its subject and short hash, without merge commits and the commits "Release v<version>".
+The subjects are written for users, see the commit messages in the `kraftvakt-testing` skill.
 The previous release of a final release is the previous final release, so its notes also cover its pre-releases; that of a pre-release is the previous tag.
 The tags are the releases, so the notes need the tags of the earlier releases. The owner checks the notes and publishes the release.
 The workflow starts on the tag because a release created by a workflow does not start other workflows.
