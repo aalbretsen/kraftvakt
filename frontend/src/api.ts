@@ -131,7 +131,7 @@ export interface Charger {
   /** What the car draws at the minimum current. */
   min_current_power_w: number;
   car_connected: Condition | null;
-  /** An optional condition that is true while the car charges. */
+  /** An optional condition that is true while the car charges; null when the charging power alone shows it. */
   actively_charging: Condition | null;
   /** A power sensor or a template giving the charging power. Every EV charger needs one. */
   charging_power: Condition | null;
@@ -224,6 +224,8 @@ export interface Capabilities {
   default_actions: { appliances: ApplianceActionFields<DefaultAction>; chargers: Record<"activate" | "deactivate" | "set_current", DefaultAction> };
   /** The domain actions of each field of an appliance, by key. */
   domain_actions: { appliances: ApplianceActionFields<Record<string, DomainAction>> };
+  /** The charging power above which the car charges. */
+  actively_charging_above_w: number;
   limits: Record<"general" | "appliances" | "chargers", Record<string, Range>>;
   defaults: {
     general: GeneralConfig;

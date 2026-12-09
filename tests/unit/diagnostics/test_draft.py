@@ -102,9 +102,16 @@ def test_a_charger_without_a_charging_power_is_noted() -> None:
 
 
 def test_an_optional_condition_that_is_not_set_may_be_left_out() -> None:
+    result = draft(fault_flag={"type": "entity", "value": ""})
+
+    assert result.notes == ("fault_flag: not set. Fill in the condition, or leave it out if the integration has nothing for it.",)
+
+
+def test_car_charging_that_is_not_set_is_left_out() -> None:
     result = draft(actively_charging={"type": "entity", "value": ""})
 
-    assert result.notes == ("actively_charging: not set. Fill in the condition, or leave it out if the integration has nothing for it.",)
+    assert result.profile.actively_charging is None
+    assert result.notes == ()
 
 
 def test_a_charger_switched_by_its_current_gives_a_profile_without_an_on_off_entity_or_actions() -> None:

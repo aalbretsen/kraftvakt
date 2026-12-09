@@ -72,9 +72,10 @@ def test_every_charger_needs_a_charging_power(one_at_a_time: bool) -> None:
     assert _missing(data) == [Issue("missing_charging_power", "chargers", "c1", "charging_power")]
 
 
-def test_charging_on_off_is_optional() -> None:
+@pytest.mark.parametrize("condition", [None, {"type": "entity", "value": ""}])
+def test_car_charging_is_optional(condition: dict[str, str] | None) -> None:
     data = full_config_data()
-    data["charger_groups"][0]["chargers"][0]["actively_charging"] = None
+    data["charger_groups"][0]["chargers"][0]["actively_charging"] = condition
 
     assert _missing(data) == []
 

@@ -155,7 +155,7 @@ An empty condition is missing, not an error; a variant is added in the appliance
 Missing items and validation errors are both issues with a code, a section, a target (the id of the appliance or charger) and a field;
 a variant field is addressed through the variant's id, also the variant's own actions (`variants.<id>.turn_on`),
 and with deactivate on fault, a fault flag that is not given or empty is `missing_fault_flag` on `fault_flag`. A state without a chosen state is missing.
-A charger without a charging power is `missing_charging_power`; car charging is optional.
+A charger without a charging power is `missing_charging_power`; car charging is optional, and one that is not set is read as `None`, so it is stored as not given.
 An empty expression of one at a time is `missing_condition` on `one_at_a_time` of a group with two chargers or more.
 In a group with one, the expression does not apply (`ChargerGroup.sharing_applies`), so it is not checked, evaluated, recorded or a source of repairs.
 A charger switched by its on/off entity without one is `missing_on_off_entity`, and an on/off entity of a domain without a default action to turn on and off
@@ -264,7 +264,7 @@ All commands require an administrator. Commands that need the runtime fail with 
 | Command | In | Out |
 |---|---|---|
 | `kraftvakt/charger_profile/get` | `device_id` | The name of the device's charger profile and the fields of a charger it fills, as stored; `null` and the fields of the default profile without one. Needs no runtime. |
-| `kraftvakt/capabilities` | – | The default action (domains, service and data) and the domain actions (by key, with their parameters for the field's action kind) per section and field, limits per field (`max: null` means no upper limit), and defaults. |
+| `kraftvakt/capabilities` | – | The default action (domains, service and data) and the domain actions (by key, with their parameters for the field's action kind) per section and field, limits per field (`max: null` means no upper limit), defaults, and the charging power above which the car charges (`actively_charging_above_w`). |
 | `kraftvakt/power_sensor/analysis` | `entity_id` | How the sensor reports, in seconds, with the power sensor timeout suggested for it: from the updates of the last hour when it is the power sensor Kraftvakt follows and its update interval is known, else from its history, or by listening for up to 30 seconds when the history shows no update interval. Needs no runtime. |
 | `kraftvakt/config/get` | – | The saved configuration, its entity names and what is missing. |
 | `kraftvakt/config/save` | `config` | Saved with the completed priority list and what is missing, or not saved with the errors, also while running. Errors are a result, not a WebSocket error, because HA's error cannot carry data. |

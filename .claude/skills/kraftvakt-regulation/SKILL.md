@@ -73,7 +73,7 @@ The ranges and defaults below are part of the specification; the code holds them
 | Charger profile | How Kraftvakt controls the chargers of a known integration: the entities, actions and conditions it fills in when the user chooses a charger's device. |
 | Charger group | A named group of chargers with its own entry in the priority list and its own EV charging settings. A charger is in exactly one group. |
 | Ampere step | One ampere of an EV charger's current, treated by the regulation as an appliance. |
-| Car charging | An optional condition of the charger that is true while the car charges. |
+| Car charging | An optional condition of the charger that is true while the car charges. One that is not set, such as an empty entity, counts as not given. |
 | Charging power | A power sensor of the charger, in W or kW, or a template giving the charger's power in W. Above 100 W counts as actively charging. Every charger has one. |
 | Actively charging | The car draws power: the charging power or car charging shows it, and either is enough. |
 | Held at minimum | A charger whose car does not charge actively with at least 50 % of the charger's power at minimum current, or 90 % while it is starting. It gets no more than its first ampere step. |

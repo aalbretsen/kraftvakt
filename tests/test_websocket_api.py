@@ -172,6 +172,7 @@ async def test_capabilities_give_default_actions_limits_and_defaults(hass: HomeA
     }
     assert result["domain_actions"]["appliances"]["turn_off"]["climate_hvac_mode"]["service"] == "set_hvac_mode"
     assert "chargers" not in result["domain_actions"]
+    assert result["actively_charging_above_w"] == 100
     assert result["limits"]["general"]["power_limit_w"] == {
         "min": 1000,
         "max": 50_000,

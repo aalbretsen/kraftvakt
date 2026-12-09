@@ -1,6 +1,6 @@
 /** The checks of the draft, which mirror what the backend validates and finds missing. */
 import { describe, expect, it } from "vitest";
-import type { Charger, ChargerGroup, KraftvaktConfig } from "../src/api";
+import type { Charger, ChargerGroup, Condition, KraftvaktConfig } from "../src/api";
 import { draftErrors, isActionAvailable, isMissingAction, issuesFor, missingItems } from "../src/validation";
 import { appliance, CAPABILITIES, charger, config, group, hass, state, variant } from "./builders";
 
@@ -167,6 +167,21 @@ describe("charging window", () => {
     [{ start: "06:00", end: "06:00" }, "window_start_equals_end"],
   ])("%o is an error: %s", (window, code) => {
     expect(chargerErrors(charger("garage", { charging_window: window }))).toEqual([{ code, section: "chargers", target: "garage", field: "charging_window" }]);
+  });
+});
+
+describe("car charging", () => {
+  it("is not needed", () => {
+    expect(chargerErrors(charger("garage", { actively_charging: null }))).toEqual([]);
+  });
+
+  const notSet: Condition[] = [
+    { type: "entity", value: "" },
+    { type: "template", value: " " },
+    { type: "state", value: "sensor.garage_status", states: [] },
+  ];
+  it.each(notSet)("chosen as %o needs its value, which the backend reads as not given", (condition) => {
+    expect(chargerErrors(charger("garage", { actively_charging: condition }))).toEqual([{ code: "required", section: "chargers", target: "garage", field: "actively_charging" }]);
   });
 });
 

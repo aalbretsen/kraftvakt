@@ -198,6 +198,11 @@ class Condition:
     states: tuple[str, ...] = ()
     states_are_true: bool = True
 
+    @property
+    def is_set(self) -> bool:
+        """Return whether the condition has a value; an empty one, or a state without a chosen state, is not set."""
+        return bool(self.value.strip()) and (self.type is not ConditionType.STATE or bool(self.states))
+
     def to_dict(self) -> dict[str, Any]:
         if self.type is ConditionType.STATE:
             return _fields_to_dict(self)

@@ -18,6 +18,9 @@ export class KraftvaktChargerDialog extends ItemDialog<Charger> {
   /** The charger profile that filled in the fields when the device was chosen. */
   @state() private profile: string | null = null;
 
+  /** What each condition shows now, as its field reads it, by field. */
+  @state() private conditionEvidence: Record<string, boolean | null> = {};
+
   protected errors(): Issue[] {
     return chargerErrors(this.draft, this.capabilities, this.hass);
   }
@@ -145,12 +148,22 @@ export class KraftvaktChargerDialog extends ItemDialog<Charger> {
     });
   }
 
-  /** The charging power, which every EV charger needs, and the optional car charging, which may tell sooner that the car charges. */
+  /**
+   * The charging power, which every EV charger needs, and the optional car charging, which may tell sooner that the car charges.
+   * With car charging, a line tells what the two show together, as the regulation reads them.
+   */
   private renderActivelyCharging(issues: Issue[]) {
+    const threshold = new Intl.NumberFormat(this.hass.language).format(this.capabilities.actively_charging_above_w);
+    const { charging_power, actively_charging } = this.conditionEvidence;
+    const charging = charging_power === true || actively_charging === true;
     return this.renderGroup({
       title: this.label("actively_charging"),
-      description: this.helper("actively_charging"),
-      content: [this.renderCondition("charging_power", "charging_power", issues), this.renderCondition("actively_charging", "actively_charging", issues, true)],
+      description: this.helper("actively_charging", { threshold }),
+      content: [
+        this.renderCondition("charging_power", "charging_power", issues),
+        this.renderCondition("actively_charging", "actively_charging", issues),
+        this.draft.actively_charging?.value ? html`<div class="helper">${this.localize(`charger.actively_charging_now.${charging}`)}</div>` : nothing,
+      ],
     });
   }
 
@@ -161,7 +174,7 @@ export class KraftvaktChargerDialog extends ItemDialog<Charger> {
     };
   }
 
-  private renderCondition(field: "car_connected" | "actively_charging" | "charging_power" | "fault_flag", kind: ConditionKind, issues: Issue[], optional = false) {
+  private renderCondition(field: "car_connected" | "actively_charging" | "charging_power" | "fault_flag", kind: ConditionKind, issues: Issue[]) {
     const issue = issues.find((item) => item.field === field);
     return html`
       <kraftvakt-condition-field
@@ -171,10 +184,12 @@ export class KraftvaktChargerDialog extends ItemDialog<Charger> {
         .variables=${this.variables}
         .includeEntities=${this.entityScope}
         .kind=${kind}
-        .optional=${optional}
+        .offersNone=${field === "actively_charging"}
+        .activelyChargingAboveW=${this.capabilities.actively_charging_above_w}
         .stateChoices=${field === "charging_power" ? undefined : this.stateChoices(field)}
         .error=${issue ? this.describe(issue) : undefined}
-        @value-changed=${(event: CustomEvent<{ value: Condition }>) => this.changeDraft({ [field]: event.detail.value })}
+        @value-changed=${(event: CustomEvent<{ value: Condition | null }>) => this.changeDraft({ [field]: event.detail.value })}
+        @evidence-changed=${(event: CustomEvent<{ evidence: boolean | null }>) => (this.conditionEvidence = { ...this.conditionEvidence, [field]: event.detail.evidence })}
       ></kraftvakt-condition-field>
     `;
   }

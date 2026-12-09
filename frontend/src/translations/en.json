@@ -481,18 +481,19 @@
     "invalid": "The template gives {value}, not true or false, so the EV chargers charge several at once."
   },
   "actively_charging": {
-    "type_label": "Car charging from",
-    "entity": "Binary sensor or switch",
-    "template": "Custom template",
+    "type_label": "Kraftvakt sees that the car charges from",
+    "none": "The charging power",
+    "entity": "The charging power and a binary sensor or switch",
+    "template": "The charging power and a custom template",
     "entity_label": "Binary sensor or switch",
     "template_label": "Custom template",
-    "entity_helper": "On while the car charges.",
-    "state": "Status sensor",
+    "entity_helper": "On while the car uses power.",
+    "state": "The charging power and a status sensor",
     "state_label": "Status sensor",
     "state_helper": "For example a sensor that shows the status of the EV charger.",
     "states_label": "States",
     "states_helper": "Choose or type the states.",
-    "template_helper": "True while the car charges. Variables: {variables}.",
+    "template_helper": "True while the car uses power. Variables: {variables}.",
     "true": "charging",
     "false": "not charging",
     "invalid": "The template gives {value}, not true or false, so it counts as not charging."
@@ -630,7 +631,7 @@
       },
       "actively_charging": {
         "label": "Actively charging",
-        "helper": "The charging power tells how much the car uses. «Car charging» is optional, and may tell sooner that the car has started charging."
+        "helper": "The car charges when the charging power is above {threshold} W, or when the sensor you add shows it. Add a sensor only if it shows it sooner."
       },
       "charging_power": {
         "label": "Charging power"
@@ -670,6 +671,10 @@
       }
     },
     "charging_current_info": "The minimum is the lowest current the car charges with, usually 6 A, and the maximum what the EV charger and its fuse allow.",
+    "actively_charging_now": {
+      "true": "Now Kraftvakt sees that the car charges.",
+      "false": "Now Kraftvakt sees that the car does not charge."
+    },
     "state_choices": {
       "car_connected": {
         "true": "States for connected",

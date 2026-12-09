@@ -104,6 +104,21 @@ def test_empty_strings_count_as_not_set() -> None:
     assert config.appliances[0].entity_id is None
 
 
+@pytest.mark.parametrize(
+    "condition",
+    [
+        {"type": "entity", "value": ""},
+        {"type": "template", "value": " "},
+        {"type": "state", "value": "sensor.charger_status", "states": []},
+    ],
+)
+def test_car_charging_that_is_not_set_is_read_as_not_given(condition: dict[str, Any]) -> None:
+    data = full_config_data()
+    data["charger_groups"][0]["chargers"][0]["actively_charging"] = condition
+
+    assert read_config(data).chargers[0].actively_charging is None
+
+
 def test_missing_ids_are_generated() -> None:
     config = read_config(
         {

@@ -7,9 +7,6 @@ import { reportedStates, stateEvidence, stateHistory } from "../entity-states";
 import type { Localize, TranslationKey } from "../localize";
 import type { HomeAssistant } from "../types";
 
-/** The same limit as the backend uses for a power sensor. */
-const ACTIVELY_CHARGING_ABOVE_W = 100;
-
 /**
  * What the field gives, also the prefix of its texts. Only evidence counts as true.
  * A display value gives a number to show, not true or false.
@@ -25,6 +22,9 @@ const TYPES: Record<ConditionKind, Condition["type"][]> = {
   display_power: ["power_sensor", "template"],
   display_temperature: ["temperature_sensor", "template"],
 };
+
+/** Where the value comes from, or none when the field offers to give no condition. */
+type Choice = Condition["type"] | "none";
 
 /** A thermostat's temperatures are offered with the temperature sensors, under the same choice. */
 const THERMOSTAT_TYPES: Condition["type"][] = ["current_temperature", "target_temperature"];
@@ -42,7 +42,8 @@ interface TemplateResult {
  *
  * The template is previewed with Home Assistant's `render_template`
  * subscription while the user writes. It gets the variables of the appliance
- * or charger, as in the regulation. Fires `value-changed` with the new condition.
+ * or charger, as in the regulation. Fires `value-changed` with the new condition,
+ * and `evidence-changed` with what it shows now, as `evidence` in the preview.
  */
 @customElement("kraftvakt-condition-field")
 export class KraftvaktConditionField extends LitElement {
@@ -67,6 +68,12 @@ export class KraftvaktConditionField extends LitElement {
   /** Whether the field may be left empty. */
   @property({ type: Boolean }) optional = false;
 
+  /** Whether the first choice is to give no condition, which gives null. */
+  @property({ type: Boolean }) offersNone = false;
+
+  /** The charging power above which the car charges, for a charging power. */
+  @property({ attribute: false }) activelyChargingAboveW?: number;
+
   /**
    * The names of the chosen states when they count as true and when they count as false,
    * when the condition may be states of an entity, as for an EV charger.
@@ -85,6 +92,9 @@ export class KraftvaktConditionField extends LitElement {
 
   private unsubscribePreview?: Promise<() => Promise<void>>;
 
+  /** What `evidence-changed` last gave, undefined before it has fired. */
+  private firedEvidence?: boolean | null;
+
   disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopPreview();
@@ -99,15 +109,34 @@ export class KraftvaktConditionField extends LitElement {
     if (changed.has("value")) {
       this.loadHistory();
     }
+    this.fireEvidence();
+  }
+
+  private fireEvidence(): void {
+    const evidence = this.value?.value && !this.isDisplayValue() ? this.evidence(this.value) : null;
+    if (evidence !== this.firedEvidence) {
+      this.firedEvidence = evidence;
+      this.dispatchEvent(new CustomEvent("evidence-changed", { detail: { evidence } }));
+    }
+  }
+
+  private isDisplayValue(): boolean {
+    return this.kind === "display_power" || this.kind === "display_temperature";
   }
 
   /** Where the value comes from is divided by a line from the value, what it gives now and its error. */
   protected render() {
     const type = this.shownType();
-    const options = this.types().map((value) => ({ value, label: this.text(value) }));
+    const options = this.choices().map((value) => ({ value, label: this.text(value) }));
     return html`
       ${this.renderForm([{ name: "type", selector: { select: { mode: "list", options } } }])}
-      <div class="shown" part="shown">${this.renderForm(this.valueField(type))} ${this.renderPreview()} ${this.error ? html`<div class="error">${this.error}</div>` : nothing}</div>
+      ${
+        type === "none"
+          ? nothing
+          : html`<div class="shown" part="shown">
+              ${this.renderForm(this.valueField(type))} ${this.renderPreview()} ${this.error ? html`<div class="error">${this.error}</div>` : nothing}
+            </div>`
+      }
     `;
   }
 
@@ -135,15 +164,22 @@ export class KraftvaktConditionField extends LitElement {
     };
   }
 
-  /** The type shown: a condition that is not set yet shows its first type, and a thermostat's temperature the temperature sensors. */
-  private shownType(): Condition["type"] {
-    const type = this.value?.type ?? this.types()[0];
+  /** The choice shown: a condition that is not set yet shows the first choice, and a thermostat's temperature the temperature sensors. */
+  private shownType(): Choice {
+    const type = this.value?.type;
+    if (!type) {
+      return this.choices()[0];
+    }
     return THERMOSTAT_TYPES.includes(type) ? "temperature_sensor" : type;
   }
 
   /** The temperatures of the limited entities are a list of their own, with each thermostat's current and set temperature among the sensors. */
-  private listsTemperatures(type: Condition["type"]): boolean {
+  private listsTemperatures(type: Choice): boolean {
     return type === "temperature_sensor" && this.includeEntities !== undefined;
+  }
+
+  private choices(): Choice[] {
+    return this.offersNone ? ["none", ...this.types()] : this.types();
   }
 
   /** A state comes right after a boolean entity, since both name an entity. */
@@ -266,7 +302,7 @@ export class KraftvaktConditionField extends LitElement {
     if (this.value.type === "template" && !this.preview) {
       return nothing;
     }
-    if (this.kind === "display_power" || this.kind === "display_temperature") {
+    if (this.isDisplayValue()) {
       return this.renderDisplayValue(this.value);
     }
     const evidence = this.evidence(this.value);
@@ -281,14 +317,11 @@ export class KraftvaktConditionField extends LitElement {
     switch (condition.type) {
       case "template":
         if (this.kind === "charging_power") {
-          const power = templatePowerW(this.preview?.result);
-          return power === null ? null : power > ACTIVELY_CHARGING_ABOVE_W;
+          return this.chargingEvidence(templatePowerW(this.preview?.result));
         }
         return typeof this.preview?.result === "boolean" ? this.preview.result : null;
-      case "power_sensor": {
-        const power = measuredPowerW(this.hass, condition.value);
-        return power === null ? null : power > ACTIVELY_CHARGING_ABOVE_W;
-      }
+      case "power_sensor":
+        return this.chargingEvidence(measuredPowerW(this.hass, condition.value));
       case "state":
         return stateEvidence(this.hass.states[condition.value]?.state, condition.states ?? [], condition.states_are_true ?? true);
       default: {
@@ -296,6 +329,10 @@ export class KraftvaktConditionField extends LitElement {
         return state === "on" ? true : state === "off" ? false : null;
       }
     }
+  }
+
+  private chargingEvidence(power: number | null): boolean | null {
+    return power === null || this.activelyChargingAboveW === undefined ? null : power > this.activelyChargingAboveW;
   }
 
   /**
@@ -380,9 +417,13 @@ export class KraftvaktConditionField extends LitElement {
    * Another type starts empty, and another entity starts without chosen states, which count as true.
    * A temperature from the list gives its own type, a thermostat's or a sensor's.
    */
-  private valueChanged(event: CustomEvent<{ value: { type: Condition["type"]; value?: string; states?: string[]; states_are_true?: string } }>): void {
+  private valueChanged(event: CustomEvent<{ value: { type: Choice; value?: string; states?: string[]; states_are_true?: string } }>): void {
     event.stopPropagation();
     const { type, value, states, states_are_true } = { ...this.formData(), ...event.detail.value };
+    if (type === "none") {
+      this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: null } }));
+      return;
+    }
     const sameType = type === this.shownType();
     const source = sameType && this.listsTemperatures(type) && value ? parseSourceKey(value) : undefined;
     const condition: Condition = source ? { type: source.type, value: source.entityId } : { type, value: sameType ? (value ?? "") : "" };

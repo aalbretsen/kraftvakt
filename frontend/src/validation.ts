@@ -214,6 +214,9 @@ export function chargerErrors(charger: Charger, capabilities: Capabilities, hass
   if (!maySet0A(charger, hass.states)) {
     issues.push(issue("current_off_unsupported", "set_current"));
   }
+  if (charger.actively_charging && !isSet(charger.actively_charging)) {
+    issues.push(issue("required", "actively_charging"));
+  }
   if (charger.min_current_a > charger.max_current_a) {
     issues.push(issue("min_current_above_max", "min_current_a"));
   }

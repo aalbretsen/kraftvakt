@@ -221,8 +221,7 @@ def _charger_issues(charger: Charger) -> list[Issue]:
 
 
 def _is_set(condition: Condition | None) -> bool:
-    """Return whether the condition has a value; an empty one, or a state without a chosen state, is missing."""
-    return condition is not None and bool(condition.value.strip()) and (condition.type is not ConditionType.STATE or bool(condition.states))
+    return condition is not None and condition.is_set
 
 
 def _condition_issues(location: IssueLocation, field_name: str, condition: Condition) -> list[Issue]:

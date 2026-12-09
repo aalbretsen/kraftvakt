@@ -181,7 +181,7 @@ class ConfigReader:
             max_current_a=self._integer(values, "max_current_a", defaults.max_current_a, location),
             min_current_power_w=self._integer(values, "min_current_power_w", defaults.min_current_power_w, location),
             car_connected=self._condition(values.get("car_connected"), "car_connected", location, CHARGER_CONDITION_TYPES),
-            actively_charging=self._condition(values.get("actively_charging"), "actively_charging", location, CHARGER_CONDITION_TYPES),
+            actively_charging=self._optional_condition(values.get("actively_charging"), "actively_charging", location, CHARGER_CONDITION_TYPES),
             charging_power=self._condition(values.get("charging_power"), "charging_power", location, POWER_TYPES),
             charging_window=self._charging_window(values, location),
             charge_until_disconnected=self._bool(values, "charge_until_disconnected", defaults.charge_until_disconnected, location),
@@ -244,6 +244,17 @@ class ConfigReader:
         if condition_type != ConditionType.STATE:
             return Condition(ConditionType(condition_type), value)
         return Condition(ConditionType.STATE, value, tuple(states), states_are_true)
+
+    def _optional_condition(
+        self,
+        condition: Any,
+        field_name: str,
+        location: IssueLocation,
+        allowed: tuple[ConditionType, ...],
+    ) -> Condition | None:
+        """Read a condition that is not set as not given, since an optional condition left empty is not missing."""
+        read = self._condition(condition, field_name, location, allowed)
+        return read if read is not None and read.is_set else None
 
     def _charging_window(self, values: Mapping[str, Any], location: IssueLocation) -> ChargingWindow | None:
         data = values.get("charging_window")

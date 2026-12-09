@@ -481,18 +481,19 @@
     "invalid": "Malen gir {value}, ikke sann eller usann, så elbilladerne lader flere samtidig."
   },
   "actively_charging": {
-    "type_label": "Bilen lader, ifølge",
-    "entity": "Binærsensor eller bryter",
-    "template": "Egendefinert mal",
+    "type_label": "Kraftvakt ser at bilen lader ut fra",
+    "none": "Ladeeffekten",
+    "entity": "Ladeeffekten og en binærsensor eller bryter",
+    "template": "Ladeeffekten og en egendefinert mal",
     "entity_label": "Binærsensor eller bryter",
     "template_label": "Egendefinert mal",
-    "entity_helper": "På når bilen lader.",
-    "state": "Statussensor",
+    "entity_helper": "På mens bilen bruker strøm.",
+    "state": "Ladeeffekten og en statussensor",
     "state_label": "Statussensor",
     "state_helper": "For eksempel en sensor som viser status for elbilladeren.",
     "states_label": "Tilstander",
     "states_helper": "Velg eller skriv inn tilstandene.",
-    "template_helper": "Sann når bilen lader. Variabler: {variables}.",
+    "template_helper": "Sann mens bilen bruker strøm. Variabler: {variables}.",
     "true": "lader",
     "false": "lader ikke",
     "invalid": "Malen gir {value}, ikke sann eller usann, og regnes som at bilen ikke lader."
@@ -630,7 +631,7 @@
       },
       "actively_charging": {
         "label": "Lader aktivt",
-        "helper": "Ladeeffekten viser hvor mye bilen bruker. «Bilen lader» er valgfritt, og kan vise raskere at bilen har begynt å lade."
+        "helper": "Bilen lader når ladeeffekten er over {threshold} W, eller når sensoren du legger til viser det. Legg bare til en sensor som viser det raskere."
       },
       "charging_power": {
         "label": "Ladeeffekt"
@@ -670,6 +671,10 @@
       }
     },
     "charging_current_info": "Minste ladestrøm er det laveste bilen lader med, vanligvis 6 A. Største ladestrøm er det elbilladeren og sikringen tåler.",
+    "actively_charging_now": {
+      "true": "Nå ser Kraftvakt at bilen lader.",
+      "false": "Nå ser Kraftvakt at bilen ikke lader."
+    },
     "state_choices": {
       "car_connected": {
         "true": "Tilstander for tilkoblet",

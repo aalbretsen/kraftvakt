@@ -152,8 +152,11 @@ The section header, the description and the footer note are in `section-styles.t
   The entity picker offers sensors, numbers and thermostats but the appliance's own entity, and its helper shows the temperature now and the range it is kept within.
   A thermostat adds a dropdown of its set or current temperature, the set temperature at first. Switching between them starts the value empty.
   A cleared value is `null`. A domain action becomes an empty custom action when the entity changes to one where it is not available.
-- Actively charging is one group with the charging power (Power sensor or Custom template), required, and car charging (a condition of the kind actively charging), optional.
-  A charging power template is previewed as W.
+- Actively charging is one group with the charging power (Power sensor or Custom template), required, and car charging, a condition of the kind actively charging.
+  Its first choice is the charging power alone, which gives null; the others name the charging power and what is added to it, since either shows that the car charges.
+  A car charging chosen but not set is an error in the dialog, while the backend reads it as not given, so a stored one opens as the charging power alone.
+  With car charging set, a line at the end of the group tells what the two show together, as the regulation reads them, from the fields' `evidence-changed`.
+  The threshold in the group's helper and in the previews comes from the capabilities. A charging power template is previewed as W.
 - Car connected, car charging and the fault flag also offer Status sensor: an entity of the device, a choice of whether the chosen states are those for true
   (for example States for connected) or those for false (States for disconnected), and the states.
   The states offered are the entity's options, its current state and the states in its history over the last week, each named as HA shows it with the state after it,

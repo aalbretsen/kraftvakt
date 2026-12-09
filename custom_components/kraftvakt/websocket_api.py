@@ -15,6 +15,7 @@ from homeassistant.helpers.dispatcher import (
 
 from .actions import action_issues, default_actions_by_field, domain_actions_by_field
 from .charger_profiles.recognition import charger_profile_fields
+from .conditions import ACTIVELY_CHARGING_ABOVE_W
 from .config_model import (
     SETTING_RANGES,
     Appliance,
@@ -274,13 +275,14 @@ def validated_config(hass: HomeAssistant, data: dict[str, Any]) -> KraftvaktConf
 
 
 def capabilities() -> dict[str, Any]:
-    """Return the default and domain actions per field, the limits and defaults."""
+    """Return the default and domain actions per field, the limits, the defaults and the charging power above which the car charges."""
     general = GeneralConfig()
     group = ChargerGroup(id="")
     charger = Charger(id="")
     return {
         "default_actions": default_actions_by_field(),
         "domain_actions": domain_actions_by_field(),
+        "actively_charging_above_w": ACTIVELY_CHARGING_ABOVE_W,
         "limits": {section: {name: value.to_dict() for name, value in ranges.items()} for section, ranges in SETTING_RANGES.items()},
         "defaults": {
             "general": general.to_dict(),

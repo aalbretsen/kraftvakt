@@ -162,6 +162,7 @@
       }
     }
   },
+  "actively_charging_above_w": 100,
   "limits": {
     "general": {
       "power_limit_w": {

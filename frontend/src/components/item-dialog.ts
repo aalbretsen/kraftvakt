@@ -229,7 +229,8 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
     return this.localize(`${this.texts}.fields.${field}.label` as TranslationKey);
   }
 
-  protected helper(field: string): string {
+  /** The helper text of a field, with its range and default, and the other values it names. */
+  protected helper(field: string, values: Record<string, string> = {}): string {
     const key = `${this.texts}.fields.${field}.helper` as TranslationKey;
     const text = this.localize(key);
     if (text === key) {
@@ -238,7 +239,7 @@ export abstract class ItemDialog<T extends Item> extends LitElement {
     const range = this.capabilities.limits[this.section][field];
     const defaults = this.capabilities.defaults[this.section] as Record<string, unknown>;
     const number = (value: unknown) => (typeof value === "number" ? new Intl.NumberFormat(this.hass.language).format(value) : "");
-    return this.localize(key, { min: number(range?.min), max: number(range?.max), default: number(defaults[field]) });
+    return this.localize(key, { min: number(range?.min), max: number(range?.max), default: number(defaults[field]), ...values });
   }
 
   protected renderGroup(group: Group) {
