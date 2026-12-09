@@ -14,7 +14,7 @@ Read the skill for the kind of task before starting:
 - `kraftvakt-regulation`: how the regulation must behave. The specification of the integration.
 - `kraftvakt-backend`: modules, stored configuration, validation, actions, entities and the WebSocket API.
 - `kraftvakt-panel`: the panel, the HA components it may use, and the build.
-- `kraftvakt-testing`: test layout and conventions, checks before commit, and manual testing against a local Home Assistant.
+- `kraftvakt-testing`: test layout and conventions, checks before commit, commit messages, and manual testing against a local Home Assistant.
 - `kraftvakt-simulator`: the simulated HAN, heaters, thermostats and EV chargers for local testing, and how to write code for them.
 - `kraftvakt-diagnostics`: the developer tools in `diagnostics/` that read a file from Download diagnostics, how they are coded and tested, and how to add a tool.
 - `kraftvakt-release`: versions and how to bump them, the release script, tags, release notes and how HACS offers releases.
