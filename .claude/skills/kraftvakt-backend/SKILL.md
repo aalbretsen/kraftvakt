@@ -115,8 +115,16 @@ The format is defined by the dataclasses and their serialization in `config_mode
 - `appliance_switches`: the position of the excluded switch per appliance.
 - `charger_switches`: the positions of the two switches per charger. Charge until disconnected is a field of the charger, not a switch position.
 
-The store and the config entry are at version 1, without migrations.
-Before the first stable release, the stored format and the entities change without migrations, and installations are set up again from scratch.
+The store and the config entry are at version 1.
+A change to what is stored, the configuration and the switches, is backwards compatible with the format of the current release, the newest tag, or comes with a migration,
+so an update never makes the user set Kraftvakt up again.
+The reader gives a missing key its default and ignores an unknown one, so a new setting is backwards compatible when its default keeps existing setups as they were.
+A renamed or moved key, a changed type, meaning or unit, or a new default that changes what existing setups do, needs a migration:
+raise the store version and convert the data in the `_async_migrate_func` of the store, and test it with a file in the format of the newest tag.
+Compatibility is with the newest tag only, never with formats that existed only between releases:
+changes made in several sessions before a release share one new store version and one migration from the released format,
+so a migration added since the newest tag is extended, not followed by another.
+The same holds for the unique IDs of the entities, which keep the entities and their history over an update, and for the config entry.
 
 IDs are short UUIDs, so entities can change without losing the place in the list.
 An action is `default`, `custom` (a script), `entity` or `domain` (the key of a domain action and a value per parameter, `null` while not chosen;

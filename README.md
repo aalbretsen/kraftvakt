@@ -15,8 +15,6 @@ Kraftvakt decides which power-hungry appliances may use power, in priority order
 It is made for the Norwegian electricity market and keeps the average consumption over the last hour just below a chosen power limit,
 so you avoid a more expensive step in the capacity part of the grid tariff. Everything is set up in a panel in the sidebar. Kraftvakt runs entirely locally, without cloud services.
 
-> **Status:** Currently in beta with preview releases for testing
-
 ## Requirements
 
 - Home Assistant 2026.10 or newer
