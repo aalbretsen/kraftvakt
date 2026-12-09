@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Check that the versions in the files match the tag
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -27,6 +29,13 @@ jobs:
               exit 1
             fi
           done
+      - name: List the commits since the previous release, the previous final release for a final release
+        run: |
+          TAGS=$(git tag --merged "$GITHUB_REF_NAME^" --list 'v*' --sort=-creatordate)
+          case "$GITHUB_REF_NAME" in *-*) ;; *) TAGS=$(echo "$TAGS" | grep -v -- - || true) ;; esac
+          PREVIOUS=$(echo "$TAGS" | head -n 1)
+          git log --no-merges --invert-grep --grep='^Release v' --format='- %s (%h)' \
+            "${PREVIOUS:+$PREVIOUS..}$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - name: Create a draft release, a pre-release for a SemVer pre-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -34,4 +43,4 @@ jobs:
           PRERELEASE=""
           case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-            --title "${GITHUB_REF_NAME#v}" --notes "" $PRERELEASE
+            --title "${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" $PRERELEASE

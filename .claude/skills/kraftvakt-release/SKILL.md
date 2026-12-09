@@ -27,8 +27,7 @@ description: How a Kraftvakt release is made - SemVer versions and how to bump t
 2. Work out the new version, and check that `main` is clean and up to date and that the tag does not exist (`git tag --list`).
    Check that every change to the stored configuration and to the unique IDs of the entities since the last tag is backwards compatible or migrated,
    and that the changes that break existing setups are in a major version.
-3. Draft the release notes for the owner from the changes since the last tag (`git log <last tag>..main`): what users of the integration notice, not how the code changed,
-   in English. The owner writes the final notes.
+3. Tell the owner what the release notes will list: the commits since the previous release (`git log <previous tag>..main`), see On GitHub.
 4. Give the owner the command to run on `main`, with Node active:
 
    ```bash
@@ -45,7 +44,10 @@ When the answer is no, it prints how to push later or undo.
 ## On GitHub
 
 The pushed tag starts `.github/workflows/release.yml`.
-It checks that every version in the files matches the tag, and creates a draft release named as the version alone, like `1.2.0`, with empty notes. The owner writes the notes and publishes it.
+It checks that every version in the files matches the tag, and creates a draft release named as the version alone, like `1.2.0`.
+Its notes list the commits since the previous release, each with its subject and short hash, without merge commits and the commits "Release v<version>".
+The previous release of a final release is the previous final release, so its notes also cover its pre-releases; that of a pre-release is the previous tag.
+The tags are the releases, so the notes need the tags of the earlier releases. The owner checks the notes and publishes the release.
 The workflow starts on the tag because a release created by a workflow does not start other workflows.
 
 HACS installs only published GitHub releases, never tags or drafts. It treats a release as a pre-release by GitHub's pre-release flag, not by the version,
