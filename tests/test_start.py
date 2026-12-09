@@ -11,7 +11,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 
 from custom_components.kraftvakt.config_reader import read_config
 from custom_components.kraftvakt.const import DOMAIN
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 POWER_SENSOR = "sensor.han_power"
 WINDOW = timedelta(seconds=60)
@@ -55,7 +56,7 @@ def actions(hass: HomeAssistant) -> list[str]:
 
 
 async def setup_kraftvakt(hass: HomeAssistant, hass_storage: dict[str, Any], data: dict[str, Any]) -> MockConfigEntry:
-    hass_storage[STORAGE_KEY] = {"version": STORAGE_VERSION, "minor_version": 1, "key": STORAGE_KEY, "data": data}
+    hass_storage[STORAGE_KEY] = stored_file(data)
     hass.states.async_set(POWER_SENSOR, "1000", {ATTR_UNIT_OF_MEASUREMENT: "W"})
     entry = MockConfigEntry(domain=DOMAIN)
     entry.add_to_hass(hass)

@@ -16,7 +16,8 @@ from pytest_homeassistant_custom_component.components.recorder.common import asy
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.kraftvakt.const import DOMAIN
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 POWER_SENSOR = "sensor.han_power"
 THERMOSTAT = "climate.floor"
@@ -42,7 +43,7 @@ def services(hass: HomeAssistant) -> None:
 
 
 def store(hass_storage: dict[str, Any], data: dict[str, Any]) -> None:
-    hass_storage[STORAGE_KEY] = {"version": STORAGE_VERSION, "minor_version": 1, "key": STORAGE_KEY, "data": data}
+    hass_storage[STORAGE_KEY] = stored_file(data)
 
 
 def thermostat_action(temperature: int) -> dict[str, Any]:

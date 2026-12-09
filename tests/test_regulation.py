@@ -54,7 +54,8 @@ from custom_components.kraftvakt.json_values import plain
 from custom_components.kraftvakt.regulation.waiting import WaitingCurve
 from custom_components.kraftvakt.repairs import async_check_entities
 from custom_components.kraftvakt.status import status_snapshot
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 POWER_SENSOR = "sensor.han_power"
 WINDOW = timedelta(seconds=60)
@@ -88,12 +89,7 @@ def config(hass_storage: dict[str, Any]) -> dict[str, Any]:
             {"type": "appliance", "appliance_id": "b", "variant_id": None},
         ],
     }
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "minor_version": 1,
-        "key": STORAGE_KEY,
-        "data": data,
-    }
+    hass_storage[STORAGE_KEY] = stored_file(data)
     return data
 
 

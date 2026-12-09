@@ -15,7 +15,8 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.kraftvakt.const import DOMAIN
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 from .test_sensor import POWER_SENSOR, WINDOW, advance, set_power, state_of
 
@@ -26,17 +27,14 @@ def auto_enable_custom_integrations(recorder_mock: Recorder, enable_custom_integ
 
 
 async def setup_kraftvakt(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "minor_version": 1,
-        "key": STORAGE_KEY,
-        "data": {
+    hass_storage[STORAGE_KEY] = stored_file(
+        {
             "general": {
                 "power_sensor": POWER_SENSOR,
                 "regulation_window_s": int(WINDOW.total_seconds()),
             }
-        },
-    }
+        }
+    )
     entry = MockConfigEntry(domain=DOMAIN)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)

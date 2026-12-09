@@ -20,7 +20,8 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.kraftvakt.const import DOMAIN
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 POWER_SENSOR = "sensor.han_power"
 INTERVAL = timedelta(seconds=10)
@@ -31,12 +32,7 @@ WINDOW = 6 * INTERVAL
 def stored_general(hass_storage: dict[str, Any]) -> dict[str, Any]:
     """Store a configuration with a power sensor that reports every 10 seconds and windows of six updates; tests may change it first."""
     general = {"power_sensor": POWER_SENSOR, "regulation_window_s": int(WINDOW.total_seconds())}
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "minor_version": 1,
-        "key": STORAGE_KEY,
-        "data": {"general": general},
-    }
+    hass_storage[STORAGE_KEY] = stored_file({"general": general})
     return general
 
 

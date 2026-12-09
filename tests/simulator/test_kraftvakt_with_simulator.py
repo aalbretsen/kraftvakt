@@ -14,8 +14,9 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.kraftvakt.const import DOMAIN as KRAFTVAKT
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
 from custom_components.kraftvakt_simulator.const import DeviceKind
+from tests.config_examples import stored_file
 
 from .conftest import AddDevice, call, drawn_power, power, state
 
@@ -104,12 +105,7 @@ async def regulate_until(
 
 async def setup_kraftvakt(hass: HomeAssistant, hass_storage: dict[str, Any], config: dict[str, Any]) -> None:
     """Set up Kraftvakt with the configuration, which starts the regulation."""
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "minor_version": 1,
-        "key": STORAGE_KEY,
-        "data": config,
-    }
+    hass_storage[STORAGE_KEY] = stored_file(config)
     entry = MockConfigEntry(domain=KRAFTVAKT)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)

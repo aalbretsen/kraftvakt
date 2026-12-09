@@ -1,7 +1,14 @@
-"""Example configurations shared by the tests."""
+"""Example configurations shared by the tests, and the stored file that holds one."""
 
 import json
 from typing import Any
+
+from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_MINOR_VERSION, STORAGE_VERSION
+
+
+def stored_file(data: dict[str, Any]) -> dict[str, Any]:
+    """Return the file Kraftvakt stores, in the current version of the store, holding `data`."""
+    return {"version": STORAGE_VERSION, "minor_version": STORAGE_MINOR_VERSION, "key": STORAGE_KEY, "data": data}
 
 
 def with_second_charger(data: dict[str, Any]) -> dict[str, Any]:

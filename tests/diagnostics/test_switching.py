@@ -20,8 +20,9 @@ from pytest_homeassistant_custom_component.components.recorder.common import asy
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.kraftvakt.const import DOMAIN
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
 from diagnostics.switching.__main__ import main
+from tests.config_examples import stored_file
 
 DEFAULT = {"mode": "default"}
 
@@ -48,7 +49,7 @@ async def diagnostics_file(hass: HomeAssistant, hass_client: ClientSessionGenera
         "appliances": [{"id": "a", "entity_id": "light.water_heater", "turn_on": DEFAULT, "turn_off": DEFAULT}],
         "charger_groups": [{"id": "g", "name": "Garage", "chargers": [charger]}],
     }
-    hass_storage[STORAGE_KEY] = {"version": STORAGE_VERSION, "minor_version": 1, "key": STORAGE_KEY, "data": data}
+    hass_storage[STORAGE_KEY] = stored_file(data)
     now = dt_util.utcnow()
     changes = [
         ("input_number.current", ["6", "7", "8", "7", "8", "unavailable", "8"]),

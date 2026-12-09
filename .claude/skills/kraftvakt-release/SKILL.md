@@ -9,7 +9,7 @@ description: How a Kraftvakt release is made - SemVer versions and how to bump t
 
 ## Versions
 
-- SemVer: `MAJOR.MINOR.PATCH`, optionally with a pre-release part such as `-beta.1`. The tag is `v` and the version, like `v0.2.0`.
+- SemVer: `MAJOR.MINOR.PATCH`, optionally with a pre-release part such as `-beta.1`. The tag is `v` and the version, like `v1.2.0`.
 - The current version is the one in `custom_components/kraftvakt/manifest.json`. The release script keeps `pyproject.toml`, `frontend/package.json` and its lock file the same.
   The simulator is for development only, is never released and keeps its own version.
 - Bumping from the current version:
@@ -32,7 +32,7 @@ description: How a Kraftvakt release is made - SemVer versions and how to bump t
 4. Give the owner the command to run on `main`, with Node active:
 
    ```bash
-   uv run scripts/release.py 0.2.0
+   uv run scripts/release.py 1.2.0
    ```
 
    Claude does not run it: it commits and tags on `main` and pushes, which only the owner does.
@@ -45,7 +45,7 @@ When the answer is no, it prints how to push later or undo.
 ## On GitHub
 
 The pushed tag starts `.github/workflows/release.yml`.
-It checks that every version in the files matches the tag, and creates a draft release named "Kraftvakt <version>" with empty notes. The owner writes the notes and publishes it.
+It checks that every version in the files matches the tag, and creates a draft release named as the version alone, like `1.2.0`, with empty notes. The owner writes the notes and publishes it.
 The workflow starts on the tag because a release created by a workflow does not start other workflows.
 
 HACS installs only published GitHub releases, never tags or drafts. It treats a release as a pre-release by GitHub's pre-release flag, not by the version,

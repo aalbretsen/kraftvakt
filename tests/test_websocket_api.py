@@ -19,7 +19,8 @@ from pytest_homeassistant_custom_component.common import (
 from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 
 from custom_components.kraftvakt.const import DOMAIN
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 POWER_SENSOR = "sensor.han_power"
 WINDOW = timedelta(seconds=60)
@@ -57,12 +58,7 @@ def config_data() -> dict[str, Any]:
 def config(hass_storage: dict[str, Any]) -> dict[str, Any]:
     """Store a complete configuration with two appliances; tests may change it."""
     data = config_data()
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "minor_version": 1,
-        "key": STORAGE_KEY,
-        "data": data,
-    }
+    hass_storage[STORAGE_KEY] = stored_file(data)
     return data
 
 

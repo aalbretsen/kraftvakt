@@ -115,7 +115,6 @@ The format is defined by the dataclasses and their serialization in `config_mode
 - `appliance_switches`: the position of the excluded switch per appliance.
 - `charger_switches`: the positions of the two switches per charger. Charge until disconnected is a field of the charger, not a switch position.
 
-The store and the config entry are at version 1.
 A change to what is stored, the configuration and the switches, is backwards compatible with the format of the current release, the newest tag, or comes with a migration,
 so an update never makes the user set Kraftvakt up again.
 The reader gives a missing key its default and ignores an unknown one, so a new setting is backwards compatible when its default keeps existing setups as they were.

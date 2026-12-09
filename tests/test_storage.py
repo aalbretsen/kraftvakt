@@ -15,11 +15,10 @@ from custom_components.kraftvakt.config_reader import (
 )
 from custom_components.kraftvakt.storage import (
     STORAGE_KEY,
-    STORAGE_VERSION,
     KraftvaktStorage,
     StoredData,
 )
-from tests.config_examples import full_config_data
+from tests.config_examples import full_config_data, stored_file
 
 
 async def test_load_without_stored_data_gives_defaults(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
@@ -51,26 +50,23 @@ async def test_stored_format_is_versioned_json(hass: HomeAssistant, hass_storage
 
     await KraftvaktStorage(hass).async_save(StoredData(config))
 
-    stored = hass_storage[STORAGE_KEY]
-    assert stored["version"] == STORAGE_VERSION
-    assert stored["data"] == {
-        **full_config_data(),
-        "appliance_switches": {"a1": {"excluded": False}, "a2": {"excluded": False}},
-        "charger_switches": {"c1": {"excluded": False, "window_override": False}},
-    }
+    assert hass_storage[STORAGE_KEY] == stored_file(
+        {
+            **full_config_data(),
+            "appliance_switches": {"a1": {"excluded": False}, "a2": {"excluded": False}},
+            "charger_switches": {"c1": {"excluded": False, "window_override": False}},
+        }
+    )
 
 
 async def test_load_reads_stored_data(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "minor_version": 1,
-        "key": STORAGE_KEY,
-        "data": {
+    hass_storage[STORAGE_KEY] = stored_file(
+        {
             **full_config_data(),
             "appliance_switches": {"a2": {"excluded": True}},
             "charger_switches": {"c1": {"excluded": True, "window_override": False}},
-        },
-    }
+        }
+    )
 
     stored = await KraftvaktStorage(hass).async_load()
 
@@ -104,11 +100,7 @@ async def test_switches_follow_configured_chargers(hass: HomeAssistant, hass_sto
 
 
 async def test_load_rejects_unreadable_data(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "key": STORAGE_KEY,
-        "data": {"general": {"power_limit_w": "ti"}},
-    }
+    hass_storage[STORAGE_KEY] = stored_file({"general": {"power_limit_w": "ti"}})
 
     with pytest.raises(ConfigValidationError):
         await KraftvaktStorage(hass).async_load()

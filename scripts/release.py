@@ -2,7 +2,7 @@
 
 Run on an up-to-date main branch with a clean working tree and Node active:
 
-    uv run scripts/release.py 0.2.0
+    uv run scripts/release.py 1.2.0
 
 The version is SemVer. The script runs scripts/build.py, sets the version in
 the files that carry it, commits, makes the tag `v<version>`, and asks before it
@@ -49,7 +49,7 @@ class ReleaseError(Exception):
 def main() -> None:
     """Prepare the release given on the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("version", help="the new version, SemVer, like 0.2.0")
+    parser.add_argument("version", help="the new version, SemVer, like 1.2.0")
     version = parser.parse_args().version
     try:
         release(version)
@@ -83,7 +83,7 @@ def release(version: str) -> None:
 def check_version(version: str, current: str) -> None:
     """Raise ReleaseError unless the version is SemVer and not below the current."""
     if SEMVER.fullmatch(version) is None:
-        raise ReleaseError(f"{version} is not a SemVer version like 0.2.0")
+        raise ReleaseError(f"{version} is not a SemVer version like 1.2.0")
     if precedence(version) < precedence(current):
         raise ReleaseError(f"{version} is lower than the current version {current}")
 

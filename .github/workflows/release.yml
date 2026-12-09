@@ -34,4 +34,4 @@ jobs:
           PRERELEASE=""
           case "$GITHUB_REF_NAME" in *-*) PRERELEASE="--prerelease" ;; esac
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-            --title "Kraftvakt ${GITHUB_REF_NAME#v}" --notes "" $PRERELEASE
+            --title "${GITHUB_REF_NAME#v}" --notes "" $PRERELEASE

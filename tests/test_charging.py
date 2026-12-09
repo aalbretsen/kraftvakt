@@ -37,7 +37,8 @@ from custom_components.kraftvakt.const import DOMAIN
 from custom_components.kraftvakt.entity import item_name
 from custom_components.kraftvakt.regulation.charging import ChargerState
 from custom_components.kraftvakt.status import status_snapshot
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 POWER_SENSOR = "sensor.han_power"
 CHARGER = "input_boolean.charger"
@@ -94,12 +95,7 @@ def config(hass_storage: dict[str, Any]) -> dict[str, Any]:
             }
         ],
     }
-    hass_storage[STORAGE_KEY] = {
-        "version": STORAGE_VERSION,
-        "minor_version": 1,
-        "key": STORAGE_KEY,
-        "data": data,
-    }
+    hass_storage[STORAGE_KEY] = stored_file(data)
     return data
 
 

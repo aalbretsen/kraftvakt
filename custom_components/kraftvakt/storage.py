@@ -22,6 +22,7 @@ from .const import DOMAIN
 
 STORAGE_KEY: Final = f"{DOMAIN}.config"
 STORAGE_VERSION: Final = 1
+STORAGE_MINOR_VERSION: Final = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,7 +42,7 @@ class KraftvaktStorage:
     """
 
     def __init__(self, hass: HomeAssistant) -> None:
-        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, atomic_writes=True)
+        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY, minor_version=STORAGE_MINOR_VERSION, atomic_writes=True)
 
     async def async_load(self) -> StoredData:
         """Return the stored data, or the defaults when nothing is stored.

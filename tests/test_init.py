@@ -9,7 +9,8 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.typing import ClientSessionGenerator
 
 from custom_components.kraftvakt.const import DOMAIN, PANEL_URL_PATH
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
+from tests.config_examples import stored_file
 
 
 async def test_setup_and_unload_registers_panel(hass: HomeAssistant) -> None:
@@ -70,11 +71,7 @@ async def test_integration_runs_locally(hass: HomeAssistant) -> None:
 
 async def test_unreadable_configuration_gives_a_clear_error(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
     """The setup stops with a message, and the stored file is kept."""
-    stored = {
-        "version": STORAGE_VERSION,
-        "key": STORAGE_KEY,
-        "data": {"general": {"power_limit_w": "ti"}},
-    }
+    stored = stored_file({"general": {"power_limit_w": "ti"}})
     hass_storage[STORAGE_KEY] = stored
     entry = MockConfigEntry(domain=DOMAIN)
     entry.add_to_hass(hass)

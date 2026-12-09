@@ -19,8 +19,9 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.kraftvakt.const import DOMAIN as KRAFTVAKT
-from custom_components.kraftvakt.storage import STORAGE_KEY, STORAGE_VERSION
+from custom_components.kraftvakt.storage import STORAGE_KEY
 from custom_components.kraftvakt_simulator.const import DeviceKind
+from tests.config_examples import stored_file
 
 from .conftest import AddDevice, call, drawn_power, power, state
 
@@ -96,7 +97,7 @@ class House:
 
     async def start(self) -> None:
         """Set up Kraftvakt with the configuration, which starts the regulation with everything off."""
-        self.hass_storage[STORAGE_KEY] = {"version": STORAGE_VERSION, "minor_version": 1, "key": STORAGE_KEY, "data": self.config}
+        self.hass_storage[STORAGE_KEY] = stored_file(self.config)
         self.entry = MockConfigEntry(domain=KRAFTVAKT)
         self.entry.add_to_hass(self.hass)
         assert await self.hass.config_entries.async_setup(self.entry.entry_id)
